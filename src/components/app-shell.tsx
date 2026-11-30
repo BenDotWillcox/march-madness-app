@@ -17,6 +17,7 @@ const navItems = [
 const sections = [
   { label: "March Madness", href: "/teams" },
   { label: "Cooper History", href: "/cooper-history" },
+  { label: "Courtside", href: "/courtside" },
 ] as const;
 
 const historyTabs = [
@@ -48,9 +49,10 @@ function HistoryNav({ pathname }: { pathname: string }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const wide = pathname.startsWith("/compare") || pathname.startsWith("/bracket");
   const isHistory = pathname === "/cooper-history" || pathname.startsWith("/cooper-history/");
-  const section = isHistory ? sections[1] : sections[0];
+  const isCourtside = pathname === "/courtside";
+  const wide = isCourtside || pathname.startsWith("/compare") || pathname.startsWith("/bracket");
+  const section = sections.find(({ href }) => pathname === href || pathname.startsWith(href + "/")) ?? sections[0];
 
   return (
     <div className="court-shell">
@@ -78,7 +80,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
-          {isHistory ? <HistoryNav pathname={pathname} /> : (
+          {isHistory ? <HistoryNav pathname={pathname} /> : !isCourtside && (
             <nav aria-label="Main navigation" className="court-nav">
               {navItems.map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}>
