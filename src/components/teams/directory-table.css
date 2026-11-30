@@ -1,0 +1,182 @@
+.directory-scroll {
+  isolation: isolate;
+  overflow: auto;
+  max-height: calc(100dvh - 7rem);
+  scroll-padding-block-start: 4.25rem;
+}
+
+.directory-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.directory-table {
+  --section-rule: #b9b6a9;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 62rem;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.directory-table [data-group="profile"] {
+  --band: #e6ebdf;
+  --label: #f1f4eb;
+  --ink: #374d3c;
+}
+
+.directory-table [data-group="predictive"] {
+  --band: #e2e8ef;
+  --label: #f0f3f6;
+  --ink: #35475b;
+}
+
+.directory-table [data-group="resume"] {
+  --band: #dedee2;
+  --label: #ededf0;
+  --ink: #484653;
+}
+
+.directory-table [data-group="quad"] {
+  --band: #e8e0d2;
+  --label: #f4efe6;
+  --ink: #564b3e;
+}
+
+.directory-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.directory-table th, .directory-table td {
+  padding-inline: .55rem;
+  text-align: center;
+}
+
+.directory-table .directory-groups th {
+  height: 1.85rem;
+  color: var(--ink);
+  background: var(--band);
+  border-bottom: 1px solid var(--section-rule);
+  font: 600 .65rem/1.2 var(--font-geist-mono), monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.directory-table .directory-groups th + th,
+.directory-table [data-group-start] {
+  border-inline-start: 2px solid var(--section-rule);
+}
+
+.directory-table .directory-groups th[data-group="profile"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.directory-table .directory-groups th[data-group="profile"] > span {
+  display: grid;
+  place-items: center;
+  width: calc(100% - var(--profile-collapse, 0px));
+  height: 1.85rem;
+  background: var(--band);
+  border-bottom: 1px solid var(--section-rule);
+}
+
+.directory-table .directory-labels th {
+  height: 2.4rem;
+  color: var(--ink);
+  background: var(--label);
+  box-shadow: inset 0 -2px var(--section-rule);
+  font-size: .79rem;
+  font-weight: 650;
+}
+
+.directory-table .directory-labels [data-source] {
+  color: var(--source-ink);
+  background: var(--source-paper);
+  box-shadow: inset 0 -3px var(--source-accent);
+}
+
+.directory-table [data-source="net"] {
+  --source-accent: #009cde;
+  --source-ink: #00577e;
+  --source-paper: #e2f3fb;
+}
+.directory-table [data-source="kenpom"] {
+  --source-accent: #173eaf;
+  --source-ink: #173eaf;
+  --source-paper: #e7edfc;
+}
+.directory-table [data-source="evanmiya"] {
+  --source-accent: #25425c;
+  --source-ink: #25425c;
+  --source-paper: #e1e9ef;
+}
+.directory-table [data-source="torvik"] {
+  --source-accent: #ff6900;
+  --source-ink: #893800;
+  --source-paper: #fff0e2;
+}
+
+.directory-table .directory-labels button {
+  display: inline-flex;
+  align-items: center;
+  gap: .15rem;
+  border-radius: .2rem;
+  padding: .3rem .15rem;
+  cursor: pointer;
+}
+.directory-table .directory-labels button:hover { text-decoration: underline; }
+.directory-table .directory-labels button:focus-visible { outline: 2px solid currentColor; }
+
+.directory-table tbody tr { --row-paper: var(--card); }
+.directory-table tbody tr:nth-child(even) { --row-paper: #f9f6ee; }
+.directory-table tbody tr:is(:hover, :focus-visible) { --row-paper: #e5eedc; }
+.directory-table tbody td {
+  padding-block: .6rem;
+  background: var(--row-paper);
+  border-bottom: 1px solid #e1dccf;
+}
+.directory-table tbody td[data-group="resume"], .directory-table tbody td[data-group="quad"] {
+  background: color-mix(in srgb, var(--row-paper) 76%, var(--band));
+}
+.directory-table tbody td:nth-child(2) { color: var(--muted-foreground); }
+
+.directory-table [data-team-column] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  text-align: start;
+  border-inline-end: 1px solid #d0cabb;
+}
+.directory-table tbody [data-team-column] {
+  padding-inline-start: 1rem;
+  font-size: .9rem;
+  font-weight: 650;
+}
+.directory-table .directory-labels [data-team-column] {
+  padding-inline-start: 1rem;
+}
+.directory-table [data-team-column] > span { vertical-align: middle; }
+
+@media (max-width: 640px) {
+  .directory-table [data-team-column] { width: clamp(8rem, 36vw, 10rem); }
+  .directory-table tbody [data-team-column] > span {
+    width: clamp(7rem, 32vw, 9rem);
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .directory-table tbody [data-team-column], .directory-table .directory-labels [data-team-column] {
+    padding-inline-start: .65rem;
+  }
+}
+
+@media print {
+  .directory-panel, .directory-scroll { overflow: visible; max-height: none; }
+  .directory-table thead, .directory-table [data-team-column] { position: static; }
+}

@@ -196,7 +196,7 @@
     gap: 1rem;
     padding-block: clamp(2rem, 4.5vw, 4rem) 2rem;
   }
-  .court-kicker, .directory-count, .directory-groups th {
+  .court-kicker, .directory-count {
     font-family: var(--font-geist-mono), monospace;
     text-transform: uppercase;
     font-size: .68rem;
@@ -236,27 +236,6 @@
   .directory-search > svg { position: absolute; inset: 50% auto auto .8rem; transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none; }
   .directory-count { color: var(--muted-foreground); white-space: nowrap; letter-spacing: .06em; }
   .directory-count strong { color: var(--foreground); font-size: .84rem; }
-  .directory-table { font-size: .8rem; font-variant-numeric: tabular-nums; }
-  .directory-table thead { background: #f4f0e5; }
-  .directory-table .directory-groups th {
-    color: #516052;
-    background: #ebe9dc;
-    height: 1.75rem;
-    text-align: center;
-    border-inline-end: 1px solid var(--border);
-    font-size: .59rem;
-    letter-spacing: .1em;
-  }
-  .directory-table .directory-groups th:first-child { text-align: left; }
-  .directory-table th, .directory-table td { padding-inline: .45rem; }
-  .directory-table th:first-child, .directory-table td:first-child { padding-left: 1.25rem; }
-  .directory-table td { padding-block: .6rem; }
-  .directory-table tbody tr:nth-child(even) { background: #f9f6ee; }
-  .directory-table tbody tr:hover, .directory-table tbody tr:focus-visible { background: #e9efdf; }
-  .directory-table tbody td:first-child { font-size: .91rem; }
-  .directory-table tbody td:first-child > span { font-weight: 650; }
-  .directory-table tbody td:nth-child(2) { color: var(--muted-foreground); }
-  .directory-table tbody tr { border-color: #e2dccd; }
 
   @media (max-width: 640px) {
     .court-header-inner, .court-main, .court-main-wide { width: calc(100% - 1.75rem); }
@@ -268,7 +247,6 @@
     .court-nav svg { display: none; }
     .court-masthead { min-height: 0; padding-block: 2rem 1.25rem; align-items: center; }
     .directory-toolbar { padding: .8rem; }
-    .directory-table th:first-child, .directory-table td:first-child { padding-left: .8rem; }
   }
 
   :root {

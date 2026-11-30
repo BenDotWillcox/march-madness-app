@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import "./directory-table.css";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -38,11 +39,94 @@ function formatQuadRecord(wins?: number, losses?: number) {
   return `${wins}-${losses}`;
 }
 
+type DirectoryColumn = {
+  label: string;
+  sortKey?: SortKey;
+  source?: "net" | "kenpom" | "evanmiya" | "torvik";
+  value: (team: Team) => ReactNode;
+};
+
+const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
+  {
+    id: "profile", label: "Team profile",
+    columns: [
+      { label: "Team", sortKey: "name", value: (t) => <TeamNameWithLogo teamName={t.name} logoSize={30} /> },
+      { label: "Conference", sortKey: "conference", value: (t) => t.conference },
+      { label: "Record", sortKey: "record", value: (t) => formatRecord(t.record.wins, t.record.losses) },
+    ],
+  },
+  {
+    id: "predictive", label: "Predictive rankings",
+    columns: [
+      { label: "NET", sortKey: "net", source: "net", value: (t) => t.predictiveMetrics.netRanking },
+      { label: "KenPom", sortKey: "kenpom", source: "kenpom", value: (t) => t.predictiveMetrics.kenpomAdjEm },
+      { label: "EvanMiya", sortKey: "evanMiya", source: "evanmiya", value: (t) => t.predictiveMetrics.evanMiyaRank },
+      { label: "Torvik", sortKey: "torvik", source: "torvik", value: (t) => t.predictiveMetrics.bartTorvikRank },
+      { label: "Adj Off", sortKey: "offense", value: (t) => t.predictiveMetrics.offenseAdj },
+      { label: "Adj Def", sortKey: "defense", value: (t) => t.predictiveMetrics.defenseAdj },
+    ],
+  },
+  {
+    id: "resume", label: "Résumé",
+    columns: [
+      { label: "WAB", sortKey: "wab", value: (t) => t.resumeMetrics.wab },
+      { label: "KPI", sortKey: "kpi", value: (t) => t.resumeMetrics.kpi },
+    ],
+  },
+  {
+    id: "quad", label: "Quad records",
+    columns: ([1, 2, 3, 4] as const).map((q) => ({
+      label: `Q${q}`,
+      value: (t) => formatQuadRecord(t.resumeMetrics[`q${q}Wins`], t.resumeMetrics[`q${q}Losses`]),
+    })),
+  },
+];
+
+const columns = groups.flatMap((group) =>
+  group.columns.map((column, index) => ({
+    ...column,
+    group: group.id,
+    startsGroup: index === 0 && group.id !== "profile",
+  })),
+);
+
 export function TeamsTable({ teams }: { teams: Team[] }) {
   const router = useRouter();
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("net");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+
+  // Keep the profile title centered over the visible part of its group, down
+  // to the width of the frozen team column as the other profile fields leave.
+  useEffect(() => {
+    const viewport = scrollRef.current;
+    const profile = viewport?.querySelector<HTMLElement>('thead [data-group="profile"]');
+    const team = viewport?.querySelector<HTMLElement>("thead [data-team-column]");
+    if (!viewport || !profile || !team) return;
+
+    let maxCollapse = 0;
+    let last = -1;
+    const sync = () => {
+      const collapse = Math.min(Math.max(0, viewport.scrollLeft), maxCollapse);
+      if (collapse === last) return;
+      last = collapse;
+      profile.style.setProperty("--profile-collapse", `${collapse}px`);
+    };
+    const measure = () => {
+      maxCollapse = Math.max(0, profile.offsetWidth - team.offsetWidth);
+      sync();
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(profile);
+    observer.observe(team);
+    measure();
+    viewport.addEventListener("scroll", sync, { passive: true });
+    return () => {
+      observer.disconnect();
+      viewport.removeEventListener("scroll", sync);
+    };
+  }, []);
 
   function handleSort(nextKey: SortKey) {
     if (sortKey === nextKey) {
@@ -52,19 +136,6 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
 
     setSortKey(nextKey);
     setSortDirection("asc");
-  }
-
-  function renderSortableLabel(label: string, key: SortKey) {
-    const indicator = sortKey === key ? (sortDirection === "asc" ? "↑" : "↓") : " ";
-
-    return (
-      <>
-        {label}
-        <span aria-hidden="true" className="inline-block w-2.5 text-center">
-          {indicator}
-        </span>
-      </>
-    );
   }
 
   const filteredTeams = useMemo(() => {
@@ -164,172 +235,80 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
         <p className="directory-count" aria-live="polite"><strong>{filteredTeams.length}</strong>{query.trim() ? ` of ${teams.length}` : ""} teams</p>
       </div>
 
-      <div>
-        <Table className="directory-table">
-          <TableHeader>
-            <TableRow className="directory-groups">
-              <TableHead scope="colgroup" colSpan={3}>Team profile</TableHead>
-              <TableHead scope="colgroup" colSpan={6}>Predictive rankings</TableHead>
-              <TableHead scope="colgroup" colSpan={2}>Résumé</TableHead>
-              <TableHead scope="colgroup" colSpan={4}>Quad records</TableHead>
-            </TableRow>
-            <TableRow>
-              <TableHead className="text-left">
-                <button
-                  type="button"
-                  onClick={() => handleSort("name")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("Team", "name")}
-                </button>
+      <Table
+        className="directory-table"
+        aria-label="Team rankings and records"
+        containerProps={{
+          ref: scrollRef,
+          className: "directory-scroll",
+          role: "region",
+          "aria-label": "Scrollable team rankings",
+          tabIndex: 0,
+        }}
+      >
+        {groups.map((group) => <colgroup key={group.id} span={group.columns.length} />)}
+        <TableHeader>
+          <TableRow className="directory-groups">
+            {groups.map((group) => (
+              <TableHead scope="colgroup" colSpan={group.columns.length} data-group={group.id} key={group.id}>
+                <span>{group.label}</span>
               </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("conference")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("Conference", "conference")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("record")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("Record", "record")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("net")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("NET", "net")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("kenpom")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("KenPom", "kenpom")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("evanMiya")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("EvanMiya", "evanMiya")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("torvik")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("Torvik", "torvik")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("offense")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("Adj Off", "offense")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("defense")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("Adj Def", "defense")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("wab")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("WAB", "wab")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">
-                <button
-                  type="button"
-                  onClick={() => handleSort("kpi")}
-                  className="cursor-pointer rounded px-0.5 py-0.5 font-medium transition-colors hover:bg-muted hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {renderSortableLabel("KPI", "kpi")}
-                </button>
-              </TableHead>
-              <TableHead className="text-center">Q1</TableHead>
-              <TableHead className="text-center">Q2</TableHead>
-              <TableHead className="text-center">Q3</TableHead>
-              <TableHead className="text-center">Q4</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredTeams.map((team) => (
-              <TableRow
-                key={team.id}
-                tabIndex={0}
-                role="link"
-                aria-label={`Open ${team.name} team sheet`}
-                className="cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => router.push(`/teams/${team.id}`)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    router.push(`/teams/${team.id}`);
-                  }
-                }}
-              >
-                <TableCell className="text-left">
-                  <span className="inline-flex font-medium">
-                    <TeamNameWithLogo teamName={team.name} logoSize={30} />
-                  </span>
-                </TableCell>
-                <TableCell className="text-center">{team.conference}</TableCell>
-                <TableCell className="text-center">{formatRecord(team.record.wins, team.record.losses)}</TableCell>
-                <TableCell className="text-center">{team.predictiveMetrics.netRanking ?? "-"}</TableCell>
-                <TableCell className="text-center">{team.predictiveMetrics.kenpomAdjEm ?? "-"}</TableCell>
-                <TableCell className="text-center">{team.predictiveMetrics.evanMiyaRank ?? "-"}</TableCell>
-                <TableCell className="text-center">{team.predictiveMetrics.bartTorvikRank ?? "-"}</TableCell>
-                <TableCell className="text-center">{team.predictiveMetrics.offenseAdj ?? "-"}</TableCell>
-                <TableCell className="text-center">{team.predictiveMetrics.defenseAdj ?? "-"}</TableCell>
-                <TableCell className="text-center">{team.resumeMetrics.wab ?? "-"}</TableCell>
-                <TableCell className="text-center">{team.resumeMetrics.kpi ?? "-"}</TableCell>
-                <TableCell className="text-center">
-                  {formatQuadRecord(team.resumeMetrics.q1Wins, team.resumeMetrics.q1Losses)}
-                </TableCell>
-                <TableCell className="text-center">
-                  {formatQuadRecord(team.resumeMetrics.q2Wins, team.resumeMetrics.q2Losses)}
-                </TableCell>
-                <TableCell className="text-center">
-                  {formatQuadRecord(team.resumeMetrics.q3Wins, team.resumeMetrics.q3Losses)}
-                </TableCell>
-                <TableCell className="text-center">
-                  {formatQuadRecord(team.resumeMetrics.q4Wins, team.resumeMetrics.q4Losses)}
-                </TableCell>
-              </TableRow>
             ))}
-            {filteredTeams.length === 0 && (
-              <TableRow><TableCell colSpan={15} className="py-8 text-center">No matching teams found.</TableCell></TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+          </TableRow>
+          <TableRow className="directory-labels">
+            {columns.map(({ label, sortKey: key, source, group, startsGroup }) => (
+              <TableHead
+                key={label}
+                scope="col"
+                data-group={group}
+                data-group-start={startsGroup || undefined}
+                data-source={source}
+                data-team-column={key === "name" || undefined}
+                aria-sort={key === sortKey ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
+              >
+                {key ? (
+                  <button type="button" onClick={() => handleSort(key)}>
+                    {label}
+                    {sortKey === key && <span aria-hidden="true">{sortDirection === "asc" ? "↑" : "↓"}</span>}
+                  </button>
+                ) : label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filteredTeams.map((team) => (
+            <TableRow
+              key={team.id}
+              tabIndex={0}
+              role="link"
+              aria-label={`Open ${team.name} team sheet`}
+              className="cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => router.push(`/teams/${team.id}`)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  router.push(`/teams/${team.id}`);
+                }
+              }}
+            >
+              {columns.map((column) => (
+                <TableCell
+                  key={column.label}
+                  data-group={column.group}
+                  data-group-start={column.startsGroup || undefined}
+                  data-team-column={column.sortKey === "name" || undefined}
+                >
+                  {column.value(team) ?? "-"}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+          {filteredTeams.length === 0 && (
+            <TableRow><TableCell colSpan={columns.length} className="py-8 text-center">No matching teams found.</TableCell></TableRow>
+          )}
+        </TableBody>
+      </Table>
     </section>
   );
 }
