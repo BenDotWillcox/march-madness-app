@@ -25,7 +25,7 @@ export default async function BracketPage({
     archived ? null : loadPublishedBracket(year - 1),
   ]);
   if (archived && !bracket) notFound();
-  const teams = bracket ? await teamRepo.listTeams() : [];
+  const teams = bracket ? await teamRepo.listTeams(year) : [];
 
   return (
     <div className="space-y-5">

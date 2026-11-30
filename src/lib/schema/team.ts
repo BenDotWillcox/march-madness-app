@@ -93,6 +93,8 @@ export const teamSheetSchema = z.object({
 
 export const teamSchema = teamSheetSchema.extend({
   cbbdStats: cbbdStatsSchema.optional(),
+  firstD1Season: z.number().int().nullish(),
+  lastD1Season: z.number().int().nullish(),
 });
 
 export const teamInputSchema = teamSheetSchema.omit({

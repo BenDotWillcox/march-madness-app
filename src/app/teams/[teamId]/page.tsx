@@ -19,28 +19,39 @@ type TeamPageProps = {
 
 export default async function TeamPage({ params, searchParams }: TeamPageProps) {
   const [{ teamId }, { travelSeason }] = await Promise.all([params, searchParams]);
-  const season = currentBasketballSeason();
-  const [team, notes, allTeams, bracketState] = await Promise.all([
+  const currentSeason = currentBasketballSeason();
+  const [team, notes] = await Promise.all([
     teamRepo.getTeam(teamId),
     teamRepo.listNotes(teamId),
-    teamRepo.listTeams(),
-    loadPublishedBracket(requestedTournamentSeason(travelSeason, season)),
   ]);
 
-  if (!team) {
+  if (!team || (team.firstD1Season != null && team.firstD1Season > currentSeason)) {
     notFound();
   }
 
+  const season = Math.min(team.lastD1Season ?? currentSeason, currentSeason);
+  const archived = season < currentSeason;
+  const [allTeams, bracketState] = await Promise.all([
+    teamRepo.listTeams(season),
+    loadPublishedBracket(requestedTournamentSeason(travelSeason, season)),
+  ]);
   const otherTeam = allTeams.find((candidate) => candidate.id !== team.id);
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{team.name} Team Sheet</h1>
+        <div>
+          <h1 className="text-2xl font-bold">{team.name} Team Sheet</h1>
+          {archived && (
+            <p className="text-sm text-muted-foreground">
+              {season - 1}–{String(season).slice(-2)} Division I archive
+            </p>
+          )}
+        </div>
 
         {otherTeam ? (
           <Button asChild variant="outline">
-            <Link href={`/compare?teamA=${team.id}&teamB=${otherTeam.id}`}>Compare Matchup</Link>
+            <Link href={{ pathname: "/compare", query: { teamA: team.id, teamB: otherTeam.id, season } }}>Compare Matchup</Link>
           </Button>
         ) : null}
       </div>

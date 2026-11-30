@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function TeamsPage() {
-  const teams = await teamRepo.listTeams();
   const season = currentBasketballSeason();
+  const teams = await teamRepo.listTeams(season);
 
   return (
     <div className="space-y-6">

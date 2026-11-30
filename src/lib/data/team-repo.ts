@@ -9,6 +9,7 @@ import {
   type TeamInput,
 } from "@/lib/schema/team";
 import { normalizeTeamTags } from "@/lib/tags";
+import { inDivisionOne } from "@/lib/metrics/team-season";
 import {
   teamNoteInputSchema,
   teamNoteSchema,
@@ -34,6 +35,8 @@ type TeamRow = {
   home_lng: number | null;
   updated_at: string;
   cbbd_stats?: unknown;
+  first_d1_season?: number | null;
+  last_d1_season?: number | null;
 };
 
 type NoteRow = {
@@ -84,6 +87,8 @@ function rowToTeam(row: TeamRow): Team {
     homeLng: row.home_lng,
     updatedAt: normalizeIsoDate(row.updated_at),
     cbbdStats: cbbdStatsSchema.safeParse(row.cbbd_stats).data,
+    firstD1Season: row.first_d1_season,
+    lastD1Season: row.last_d1_season,
   });
 }
 
@@ -120,7 +125,7 @@ function rowToNote(row: NoteRow): TeamNote {
 export type TeamUpsertInput = TeamInput & { id?: string };
 
 export interface TeamRepo {
-  listTeams(): Promise<Team[]>;
+  listTeams(season: number): Promise<Team[]>;
   getTeam(teamId: string): Promise<Team | null>;
   upsertTeam(input: TeamUpsertInput): Promise<Team>;
   deleteTeam(teamId: string): Promise<boolean>;
@@ -193,9 +198,11 @@ class SupabaseTeamRepo implements TeamRepo {
     }
   }
 
-  async listTeams(): Promise<Team[]> {
+  async listTeams(season: number): Promise<Team[]> {
     const teams = await this.readTeams();
-    return teams.sort((a, b) => a.name.localeCompare(b.name));
+    return teams
+      .filter((team) => inDivisionOne(team, season))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async getTeam(teamId: string): Promise<Team | null> {

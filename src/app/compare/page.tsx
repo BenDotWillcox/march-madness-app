@@ -19,10 +19,9 @@ type ComparePageProps = {
 export default async function ComparePage({ searchParams }: ComparePageProps) {
   const params = (await searchParams) ?? {};
   const currentSeason = currentBasketballSeason();
-  const requestedSeason = requestedTournamentSeason(params.season, currentSeason);
-  const [teams, bracketState] = await Promise.all([teamRepo.listTeams(), loadPublishedBracket(requestedSeason)]);
+  const season = requestedTournamentSeason(params.season, currentSeason);
+  const [teams, bracketState] = await Promise.all([teamRepo.listTeams(season), loadPublishedBracket(season)]);
   const bracketGame = bracketState?.games.find((game) => game.id === params.bracketGameId);
-  const season = bracketState?.year ?? currentSeason;
 
   return (
     <div className="space-y-4">

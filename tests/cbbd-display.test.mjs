@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentBasketballSeason, teamForSeason } from "../src/lib/metrics/team-season.ts";
+import { currentBasketballSeason, inDivisionOne, teamForSeason } from "../src/lib/metrics/team-season.ts";
 
 const sheet = {
   id: "duke",
@@ -31,4 +31,16 @@ test("an archived matchup retains its saved record and shooting numbers", () => 
 test("the app and the nightly job switch seasons on July 1 UTC", () => {
   assert.equal(currentBasketballSeason(new Date("2026-06-30T23:59:59Z")), 2026);
   assert.equal(currentBasketballSeason(new Date("2026-07-01T00:00:00Z")), 2027);
+});
+
+test("new and departing schools keep their own IDs on either side of the season rollover", () => {
+  const schools = [
+    { id: "duke" },
+    { id: "saint-francis", firstD1Season: null, lastD1Season: 2026 },
+    { id: "west-florida", firstD1Season: 2027, lastD1Season: null },
+  ];
+  const roster = (season) => schools.filter((team) => inDivisionOne(team, season)).map((team) => team.id);
+  assert.deepEqual(roster(2026), ["duke", "saint-francis"]);
+  assert.deepEqual(roster(2027), ["duke", "west-florida"]);
+  assert.deepEqual(roster(2028), ["duke", "west-florida"]);
 });

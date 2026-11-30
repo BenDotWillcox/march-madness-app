@@ -39,6 +39,8 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 Supabase runs a CollegeBasketballData (CBBD) refresh each day at **10:17 UTC** (4:17 a.m. Central Standard Time or 5:17 a.m. Central Daylight Time). The job saves a daily snapshot of current-season statistics and updates the app’s wins, losses, shooting and possession metrics. Each CBBD team ID maps to an existing app team ID. Unmapped teams are skipped and listed for review. Team notes keep their existing IDs and associations.
 
+When a school joins Division I, give it its own app ID, map its verified CBBD ID in `cbbd.team_ids`, and set `first_d1_season` on its team row. When a school leaves, set `last_d1_season`. Both fields use the inclusive season-ending year. For example, West Florida starts in 2027 and Saint Francis ends in 2026. Their team sheets and notes stay attached to their respective schools.
+
 ### Add the API key
 
 Open **Vault** in the March Madness app’s Supabase dashboard and add a secret named exactly `CBBD_API_KEY`. Paste the key from CollegeBasketballData as its secret value and save. The database reads the secret from Vault when it runs the refresh. This is the only place the refresh needs the key. [Supabase Vault](https://supabase.com/docs/guides/database/vault)
