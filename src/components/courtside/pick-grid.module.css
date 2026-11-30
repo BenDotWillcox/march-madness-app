@@ -1,7 +1,7 @@
 .board {
   --gutter: clamp(5px, .65vw, 13px);
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tracks), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
   gap: var(--gutter);
   width: 100%;
@@ -16,7 +16,7 @@
   --paper: #fffcf5;
   --rail: #243f36;
   --tile-border: #a69f8d;
-  grid-column: span var(--span);
+  grid-column: var(--start) / span 2;
   container-type: size;
   min-width: 0;
   min-height: 0;

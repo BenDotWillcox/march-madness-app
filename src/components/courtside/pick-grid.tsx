@@ -36,8 +36,6 @@ function Team({ team, score, showScore }: { team: BoardTeam | undefined; score?:
   );
 }
 
-// All row sizes from one to four divide into twelve grid tracks. Distribute
-// the remainder among the first rows so the final row fills the board too.
 function rowWidths(total: number) {
   if (!total) return [];
   const rows = Math.ceil(total / Math.ceil(Math.sqrt(total)));
@@ -54,11 +52,14 @@ function marketLength(text: string) {
 export function PickGrid({ picks, teams, views }: { picks: CourtsidePick[]; teams: BoardTeam[]; views: Record<string, PickView> }) {
   const byId = new Map(teams.map((team) => [team.id, team]));
   const rows = rowWidths(picks.length);
-  const spans = rows.flatMap((width) => Array<number>(width).fill(12 / width));
+  const columns = rows[0] ?? 1;
+  // A card spans two tracks, so a short row can be inset by half a card plus half a gap.
+  const starts = rows.flatMap((count) => Array.from({ length: count },
+    (_, index) => 1 + (columns - count) + index * 2));
 
   return (
     <ol className={styles.board} aria-label="Courtside picks"
-      data-count={picks.length} style={{ "--rows": rows.length } as CSSProperties}>
+      data-count={picks.length} style={{ "--rows": rows.length, "--tracks": columns * 2 } as CSSProperties}>
       {picks.map((pick, index) => {
         const left = byId.get(pick.teamA);
         const right = byId.get(pick.teamB);
@@ -69,7 +70,7 @@ export function PickGrid({ picks, teams, views }: { picks: CourtsidePick[]; team
         return (
           <li className={styles.tile} key={pick.id} data-pick-id={pick.id} data-tone={view?.tone ?? "neutral"}
             style={{
-              "--span": spans[index],
+              "--start": starts[index],
               "--home": left?.color || "#566358",
               "--away": right?.color || "#566358",
             } as CSSProperties}>
