@@ -23,6 +23,7 @@
 .toolbar { justify-content: space-between; gap: .65rem 1rem; flex-wrap: wrap; }
 .toolbar h1, .empty h2 { font: 700 clamp(2rem, 3.5vw, 3.7rem)/1 var(--font-court-display), sans-serif; letter-spacing: -.035em; }
 .toolbar p { margin-top: .27rem; color: #394b3d; font-size: .84rem; }
+.boardLink { margin-inline-start: .65rem; color: #234f3a; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
 .actions { flex-wrap: wrap; gap: .5rem; }
 .actions button, .sampleSize select {
   min-height: 2.6rem;

@@ -13,42 +13,69 @@
 }
 
 .tile {
+  --paper: #fffcf5;
+  --rail: #243f36;
+  --tile-border: #a69f8d;
   grid-column: span var(--span);
   container-type: size;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid #a69f8d;
+  border: 1px solid var(--tile-border);
   border-radius: clamp(7px, .7vw, 14px);
-  background: #fffcf5;
+  background: var(--paper);
 }
+
+.tile[data-tone="green"] { --paper: #d9f0cc; --rail: #195533; --tile-border: #5c9868; }
+.tile[data-tone="yellow"] { --paper: #fce7a9; --rail: #645015; --tile-border: #b89a44; }
+.tile[data-tone="red"] { --paper: #f6d0cc; --rail: #722c37; --tile-border: #b46a70; }
 
 .surface {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;
   color: #19251f;
   font-family: var(--font-court-display), "Arial Narrow", sans-serif;
 }
 
+.gameBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: min(2cqw, 1rem);
+  min-width: 0;
+  padding: min(1.7cqh, .65rem) min(3cqw, 1.6rem) 0;
+  border-top: clamp(2px, .7cqh, 5px) solid;
+  border-image: linear-gradient(90deg, var(--home) 50%, var(--away) 50%) 1;
+  font: 650 clamp(.53rem, min(3.3cqw, 5.4cqh), 1.55rem)/1.08 var(--font-court-display), sans-serif;
+}
+.bettor { margin-right: auto; overflow-wrap: anywhere; }
+.details { color: #39463d; text-align: right; }
+.status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .37em;
+  padding: .24em .55em;
+  border-radius: .32em;
+  background: #ffffffb8;
+  border: 1px solid #21352755;
+  color: #1a2d24;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.status[data-game-status="Live"] { background: #1c3025; border-color: #1c3025; color: #fffdf0; }
+.status[data-game-status="Live"]::before { content: ""; width: .48em; height: .48em; border-radius: 50%; background: currentColor; }
+
 .matchup {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: stretch;
   gap: min(2cqw, 2.5cqh);
   min-height: 0;
-  padding: min(3cqh, 1.7cqw) min(3.5cqw, 4cqh);
-  background: linear-gradient(105deg, color-mix(in srgb, var(--home) 5%, #fffdf7), #fffdf7 49%, color-mix(in srgb, var(--away) 5%, #fffdf7));
-}
-
-.matchup::before {
-  position: absolute;
-  inset: 0 0 auto;
-  height: clamp(2px, .85cqh, 7px);
-  background: linear-gradient(90deg, var(--home) 50%, var(--away) 50%);
-  content: "";
+  padding: min(1.4cqh, 1cqw) min(3cqw, 3.5cqh);
 }
 
 .team {
@@ -56,7 +83,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: min(1.8cqh, 1.2cqw);
+  gap: min(1.1cqh, .7cqw);
   min-width: 0;
   min-height: 0;
   text-align: center;
@@ -64,8 +91,8 @@
 
 .logo, .monogram {
   display: block;
-  width: min(29cqw, 36cqh, 19rem);
-  height: min(29cqw, 36cqh, 19rem);
+  width: min(29cqw, 31cqh, 17rem);
+  height: min(29cqw, 31cqh, 17rem);
   min-height: 0;
   max-width: 100%;
   flex: 0 1 auto;
@@ -84,7 +111,7 @@
 .teamName {
   flex: none;
   max-width: 100%;
-  font-size: clamp(.85rem, min(7.7cqw, 14cqh), 6.5rem);
+  font-size: clamp(.75rem, min(6.9cqw, 11.5cqh), 6rem);
   font-weight: 700;
   line-height: .99;
   letter-spacing: -.018em;
@@ -92,7 +119,13 @@
   text-wrap: balance;
 }
 
-.teamName[data-long] { font-size: clamp(.78rem, min(6.35cqw, 12cqh), 5.1rem); }
+.teamName[data-long] { font-size: clamp(.64rem, min(5.25cqw, 8.5cqh), 4.75rem); }
+.score {
+  font-size: clamp(1rem, min(10cqw, 15cqh), 7rem);
+  line-height: .92;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
 
 .versus {
   align-self: center;
@@ -103,27 +136,26 @@
 }
 
 .ticket {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: min(3cqw, 4cqh);
-  min-height: 25cqh;
-  padding: clamp(4px, 2.6cqh, 22px) clamp(8px, 4cqw, 56px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: min(3cqw, 1.5rem);
+  row-gap: min(1.3cqh, .7rem);
+  padding: clamp(3px, 1.7cqh, 15px) clamp(5px, 2.8cqw, 44px);
   color: #fffdf0;
-  background: #173c30;
+  background: var(--rail);
 }
-
-.selection, .bettor { display: grid; min-width: 0; gap: min(1.3cqh, 8px); }
-.selection { flex: 1 1 0; }
+.selection { display: grid; min-width: 0; gap: min(.8cqh, 6px); }
+.selection + .selection { border-left: 1px solid #ffffff52; padding-left: min(2.6cqw, 1.2rem); }
 .label {
-  color: #cadbc8;
-  font: 600 clamp(.55rem, min(2.6cqw, 5cqh), 1.25rem)/1 var(--font-geist-sans), sans-serif;
+  color: #ffffffe3;
+  font: 600 clamp(.52rem, min(2.6cqw, 4.5cqh), 1.2rem)/1 var(--font-geist-sans), sans-serif;
   letter-spacing: .1em;
   text-transform: uppercase;
 }
 
 .pick {
-  font-size: clamp(1rem, min(11cqw, 19cqh), 9rem);
+  font-size: clamp(.88rem, min(7.7cqw, 14.5cqh), 7.5rem);
   font-weight: 700;
   letter-spacing: -.017em;
   line-height: .98;
@@ -131,20 +163,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pick[data-length="medium"] { font-size: clamp(.92rem, min(8.5cqw, 15cqh), 7rem); }
-.pick[data-length="long"] { font-size: clamp(.78rem, min(5.8cqw, 10.5cqh), 5.5rem); }
-.bettor {
-  flex: none;
-  width: max-content;
-  max-width: 24%;
-  padding-left: min(2.5cqw, 2rem);
-  border-left: 1px solid #789484;
-  font-size: clamp(.73rem, min(5cqw, 9cqh), 3.9rem);
-  font-weight: 600;
-  line-height: 1;
+.pick[data-length="medium"] { font-size: clamp(.75rem, min(5.7cqw, 11cqh), 5.25rem); }
+.pick[data-length="long"] { font-size: clamp(.63rem, min(4.45cqw, 8.3cqh), 4.25rem); }
+.marketNote {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5em;
+  min-width: 0;
+  color: #fffdf0;
+  font: 600 clamp(.56rem, min(3.55cqw, 6cqh), 2rem)/1 var(--font-court-display), sans-serif;
   overflow-wrap: anywhere;
 }
-.bettor[data-long] { font-size: clamp(.62rem, min(3.5cqw, 6.2cqh), 2.9rem); }
+.source { color: #ffffffe0; text-align: right; }
 
 @media (max-width: 659px) and (orientation: portrait) {
   .board {

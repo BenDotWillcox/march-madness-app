@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
+import type { PickView } from "./live-types";
 import type { BoardTeam, CourtsidePick } from "./types";
 import styles from "./pick-grid.module.css";
 
@@ -20,12 +21,17 @@ function TeamMark({ team }: { team: BoardTeam | undefined }) {
   return <span className={styles.monogram} data-team-logo={name} aria-hidden="true">{initials}</span>;
 }
 
-function Team({ team }: { team: BoardTeam | undefined }) {
+function Team({ team, score, showScore }: { team: BoardTeam | undefined; score?: number | null; showScore: boolean }) {
   const name = team?.name ?? "Unknown team";
   return (
     <div className={styles.team}>
       <TeamMark team={team} />
       <span className={styles.teamName} data-team-name={name} data-long={name.length > 18 || undefined}>{name}</span>
+      {showScore && (
+        <strong className={styles.score} data-team-score={name} aria-label={`${name} score: ${score ?? "unavailable"}`}>
+          {score ?? "—"}
+        </strong>
+      )}
     </div>
   );
 }
@@ -40,7 +46,12 @@ function rowWidths(total: number) {
   );
 }
 
-export function PickGrid({ picks, teams }: { picks: CourtsidePick[]; teams: BoardTeam[] }) {
+function marketLength(text: string) {
+  if (text.length > 24) return "long";
+  if (text.length > 14) return "medium";
+}
+
+export function PickGrid({ picks, teams, views }: { picks: CourtsidePick[]; teams: BoardTeam[]; views: Record<string, PickView> }) {
   const byId = new Map(teams.map((team) => [team.id, team]));
   const rows = rowWidths(picks.length);
   const spans = rows.flatMap((width) => Array<number>(width).fill(12 / width));
@@ -51,29 +62,42 @@ export function PickGrid({ picks, teams }: { picks: CourtsidePick[]; teams: Boar
       {picks.map((pick, index) => {
         const left = byId.get(pick.teamA);
         const right = byId.get(pick.teamB);
+        const view = views[pick.id];
+        const status = view?.status ?? "Untracked";
+        const showScore = status === "Live";
+        const liveLine = view?.liveLine || "—";
         return (
-          <li className={styles.tile} key={pick.id} data-pick-id={pick.id}
+          <li className={styles.tile} key={pick.id} data-pick-id={pick.id} data-tone={view?.tone ?? "neutral"}
             style={{
               "--span": spans[index],
               "--home": left?.color || "#566358",
               "--away": right?.color || "#566358",
             } as CSSProperties}>
             <div className={styles.surface}>
+              <div className={styles.gameBar}>
+                {pick.bettor && <span className={styles.bettor} data-bettor="">By {pick.bettor}</span>}
+                <span className={styles.details}>{view?.detail}</span>
+                <span className={styles.status} data-game-status={status}>{status}</span>
+              </div>
               <div className={styles.matchup}>
-                <Team team={left} />
+                <Team team={left} score={view?.scoreA} showScore={showScore} />
                 <span className={styles.versus}>vs</span>
-                <Team team={right} />
+                <Team team={right} score={view?.scoreB} showScore={showScore} />
               </div>
               <div className={styles.ticket}>
                 <div className={styles.selection}>
                   <span className={styles.label}>Pick</span>
-                  <strong className={styles.pick} data-pick-text=""
-                    data-length={pick.pick.length > 24 ? "long" : pick.pick.length > 14 ? "medium" : undefined}>{pick.pick}</strong>
+                  <strong className={styles.pick} data-pick-text="" data-length={marketLength(pick.pick)}>{pick.pick}</strong>
                 </div>
-                {pick.bettor && (
-                  <span className={styles.bettor} data-bettor="" data-long={pick.bettor.length > 14 || undefined}>
-                    <span className={styles.label}>Picked by</span>{pick.bettor}
-                  </span>
+                <div className={styles.selection}>
+                  <span className={styles.label}>Live line</span>
+                  <strong className={styles.pick} data-live-line="" data-length={marketLength(liveLine)}>{liveLine}</strong>
+                </div>
+                {(view?.comparison || view?.source) && (
+                  <div className={styles.marketNote}>
+                    <span data-comparison="">{view.comparison}</span>
+                    {view.source && <span className={styles.source}>{view.source}</span>}
+                  </div>
                 )}
               </div>
             </div>

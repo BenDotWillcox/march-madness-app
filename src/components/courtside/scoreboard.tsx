@@ -5,9 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BOARD_KEY, mergeChanges, readPicks } from "./board-storage";
 import { ManagePicks } from "./manage-picks";
 import { PickGrid } from "./pick-grid";
-import { samplePicks } from "./sample-picks";
+import { sampleBoard } from "./sample-picks";
 import { MAX_PICKS, type BoardTeam, type CourtsidePick } from "./types";
 import styles from "./scoreboard.module.css";
+
+const sampleLabel = "Sample board · Simulated scores and lines";
 
 export function Scoreboard({ teams }: { teams: BoardTeam[] }) {
   const [picks, setPicks] = useState<CourtsidePick[] | null>(null);
@@ -19,7 +21,7 @@ export function Scoreboard({ teams }: { teams: BoardTeam[] }) {
   const saved = useRef<string | null>(null);
   const shell = useRef<HTMLElement>(null);
   const screenButton = useRef<HTMLButtonElement>(null);
-  const samples = useMemo(() => samplePicks(teams), [teams]);
+  const { picks: samples, views: sampleViews } = useMemo(() => sampleBoard(teams), [teams]);
   const showingSample = sample && samples.length > 0;
   const visible = showingSample ? samples.slice(0, size) : picks ?? [];
   const count = `${visible.length} ${visible.length === 1 ? "pick" : "picks"}`;
@@ -102,14 +104,21 @@ export function Scoreboard({ teams }: { teams: BoardTeam[] }) {
     <section className={styles.shell} data-room={room || undefined} ref={shell} aria-label="Courtside scoreboard">
       {room ? (
         <div className={styles.roomBar}>
-          <span><strong>Courtside</strong><span aria-hidden="true"> / </span>{showingSample ? "Sample board" : count}</span>
+          <span><strong>Courtside</strong><span aria-hidden="true"> / </span>{showingSample ? sampleLabel : count}</span>
           <button autoFocus type="button" onClick={leaveRoom}><Minimize size={14} aria-hidden="true" />Exit full screen</button>
         </div>
       ) : (
         <header className={styles.toolbar}>
           <div>
             <h1>Courtside scoreboard</h1>
-            <p>{picks === null ? "Loading board…" : showingSample ? "Sample board" : `${count} · Your board on this device`}</p>
+            <p>
+              {picks === null ? "Loading board…" : showingSample ? sampleLabel : `${count} · Your board on this device`}
+              {!!picks?.length && samples.length > 0 && (
+                <button type="button" className={styles.boardLink} onClick={() => setSample(!showingSample)}>
+                  {showingSample ? "Show my board" : "Show sample board"}
+                </button>
+              )}
+            </p>
           </div>
           <div className={styles.actions}>
             {showingSample && (
@@ -131,7 +140,7 @@ export function Scoreboard({ teams }: { teams: BoardTeam[] }) {
       )}
       {notice && !room && <p className={styles.notice} role="status">{notice}</p>}
       <div className={styles.display}>
-        {visible.length > 0 ? <PickGrid picks={visible} teams={teams} /> : (
+        {visible.length > 0 ? <PickGrid picks={visible} teams={teams} views={showingSample ? sampleViews : {}} /> : (
           <div className={styles.empty}>
             {picks !== null && (
               <>
