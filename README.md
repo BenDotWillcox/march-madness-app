@@ -35,6 +35,30 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Nightly team statistics
+
+Supabase runs a CollegeBasketballData (CBBD) refresh each day at **10:17 UTC** (4:17 a.m. Central Standard Time or 5:17 a.m. Central Daylight Time). The job saves a daily snapshot of current-season statistics and updates the app’s wins, losses, shooting and possession metrics. Each CBBD team ID maps to an existing app team ID. Unmapped teams are skipped and listed for review. Team notes keep their existing IDs and associations.
+
+### Add the API key
+
+Open **Vault** in the March Madness app’s Supabase dashboard and add a secret named exactly `CBBD_API_KEY`. Paste the key from CollegeBasketballData as its secret value and save. The database reads the secret from Vault when it runs the refresh. This is the only place the refresh needs the key. [Supabase Vault](https://supabase.com/docs/guides/database/vault)
+
+### Run and check a refresh
+
+After saving the key, you can run the first refresh immediately in the project’s **SQL Editor**.
+
+```sql
+select cbbd.refresh();
+```
+
+Review recent runs, team counts, and unmapped provider IDs in the same SQL Editor.
+
+```sql
+select * from cbbd.runs order by started_at desc limit 10;
+```
+
+For a new database, apply the [Supabase migrations](supabase/migrations/) to the app’s existing schema. They install the database job and seed the mapping from CBBD team IDs to app team IDs. Add that database’s Vault secret to activate its imports.
+
 ## Bracket Data Entry
 
 Bracket game assignments live in `data/bracket.json`.

@@ -4,6 +4,7 @@ import { TeamSheetEditor } from "@/components/teams/team-sheet-editor";
 import { Button } from "@/components/ui/button";
 import { teamRepo } from "@/lib/data/team-repo";
 import { loadBracketState } from "@/lib/data/bracket-repo";
+import { currentBasketballSeason, teamForSeason } from "@/lib/metrics/team-season";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -28,6 +29,7 @@ export default async function TeamPage({ params }: TeamPageProps) {
   }
 
   const otherTeam = allTeams.find((candidate) => candidate.id !== team.id);
+  const season = currentBasketballSeason();
 
   return (
     <div className="space-y-6">
@@ -41,7 +43,13 @@ export default async function TeamPage({ params }: TeamPageProps) {
         ) : null}
       </div>
 
-      <TeamSheetEditor team={team} notes={notes} allTeams={allTeams} bracketState={bracketState} />
+      <TeamSheetEditor
+        team={team}
+        season={season}
+        notes={notes}
+        allTeams={allTeams.map((candidate) => teamForSeason(candidate, season))}
+        bracketState={bracketState}
+      />
     </div>
   );
 }

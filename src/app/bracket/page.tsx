@@ -1,6 +1,7 @@
 import { BracketView } from "@/components/bracket/bracket-view";
 import { loadBracketState } from "@/lib/data/bracket-repo";
 import { teamRepo } from "@/lib/data/team-repo";
+import { teamForSeason } from "@/lib/metrics/team-season";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -16,7 +17,7 @@ export default async function BracketPage() {
           Boilerplate bracket format for First Four through the national championship.
         </p>
       </div>
-      <BracketView teams={teams} initialState={bracketState} />
+      <BracketView teams={teams.map((team) => teamForSeason(team, bracketState.year))} initialState={bracketState} />
     </div>
   );
 }

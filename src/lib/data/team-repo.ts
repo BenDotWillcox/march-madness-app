@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
+  cbbdStatsSchema,
   teamInputSchema,
   teamSchema,
   type Team,
@@ -32,6 +33,7 @@ type TeamRow = {
   home_lat: number | null;
   home_lng: number | null;
   updated_at: string;
+  cbbd_stats?: unknown;
 };
 
 type NoteRow = {
@@ -80,6 +82,7 @@ function rowToTeam(row: TeamRow): Team {
     homeLat: row.home_lat,
     homeLng: row.home_lng,
     updatedAt: normalizeIsoDate(row.updated_at),
+    cbbdStats: cbbdStatsSchema.safeParse(row.cbbd_stats).data,
   });
 }
 

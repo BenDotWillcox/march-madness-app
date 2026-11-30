@@ -43,6 +43,18 @@ export const predictiveMetricsSchema = z.object({
   aRate: z.number().nullable().optional(),
 });
 
+export const cbbdStatsSchema = z.object({
+  season: z.number().int(),
+  fetchedAt: z.string().datetime({ offset: true }),
+  record: teamRecordSchema,
+  metrics: predictiveMetricsSchema.pick({
+    twoFgPct: true, threeFgPct: true, ftPct: true, eFgPct: true,
+    ftRate: true, threePRate: true, ftRateD: true, threePRateD: true,
+    eFgPctD: true, twoFgPctD: true, threeFgPctD: true, aRateD: true,
+    orPct: true, drPct: true, toPct: true, toPctD: true, aRate: true,
+  }),
+});
+
 export const resumeMetricsSchema = z.object({
   q1Wins: z.number().int().min(0),
   q1Losses: z.number().int().min(0),
@@ -63,7 +75,7 @@ export const teamTagSchema = z.object({
   type: teamTagTypeSchema,
 });
 
-export const teamSchema = z.object({
+export const teamSheetSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   conference: z.string().min(1),
@@ -79,7 +91,11 @@ export const teamSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
-export const teamInputSchema = teamSchema.omit({
+export const teamSchema = teamSheetSchema.extend({
+  cbbdStats: cbbdStatsSchema.optional(),
+});
+
+export const teamInputSchema = teamSheetSchema.omit({
   updatedAt: true,
 });
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { teamRepo } from "@/lib/data/team-repo";
-import { teamInputSchema } from "@/lib/schema/team";
+import { teamInputSchema, teamSheetSchema } from "@/lib/schema/team";
 
 export const runtime = "nodejs";
 
@@ -19,7 +19,7 @@ export async function GET(_: Request, context: Params) {
     return NextResponse.json({ error: "Team not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ team });
+  return NextResponse.json({ team: teamSheetSchema.parse(team) });
 }
 
 export async function PUT(request: Request, context: Params) {
@@ -29,7 +29,7 @@ export async function PUT(request: Request, context: Params) {
     const payload = teamInputSchema.parse({ ...json, id: teamId });
     const team = await teamRepo.upsertTeam(payload);
 
-    return NextResponse.json({ team });
+    return NextResponse.json({ team: teamSheetSchema.parse(team) });
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(

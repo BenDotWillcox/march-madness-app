@@ -2,12 +2,14 @@ import Link from "next/link";
 import { TeamsTable } from "@/components/teams/teams-table";
 import { Button } from "@/components/ui/button";
 import { teamRepo } from "@/lib/data/team-repo";
+import { currentBasketballSeason, teamForSeason } from "@/lib/metrics/team-season";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function TeamsPage() {
   const teams = await teamRepo.listTeams();
+  const season = currentBasketballSeason();
 
   return (
     <div className="space-y-6">
@@ -26,7 +28,7 @@ export default async function TeamsPage() {
         ) : null}
       </div>
 
-      <TeamsTable teams={teams} />
+      <TeamsTable teams={teams.map((team) => teamForSeason(team, season))} />
     </div>
   );
 }

@@ -19,10 +19,12 @@ import {
 } from "@/lib/tags";
 import type { TeamNote } from "@/lib/schema/note";
 import type { Team } from "@/lib/schema/team";
+import { teamForSeason } from "@/lib/metrics/team-season";
 import type { BracketState } from "@/lib/schema/bracket";
 
 type TeamSheetEditorProps = {
   team: Team;
+  season: number;
   notes: TeamNote[];
   allTeams: Team[];
   bracketState: BracketState;
@@ -76,8 +78,10 @@ function displayValue(value: number | null | undefined) {
   return value ?? "-";
 }
 
-export function TeamSheetEditor({ team, notes, allTeams, bracketState }: TeamSheetEditorProps) {
+export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }: TeamSheetEditorProps) {
   const router = useRouter();
+  const displayTeam = teamForSeason(team, season);
+  const snapshot = team.cbbdStats?.season === season ? team.cbbdStats : undefined;
 
   const [editing, setEditing] = useState(false);
   const [conference, setConference] = useState(team.conference);
@@ -112,7 +116,8 @@ export function TeamSheetEditor({ team, notes, allTeams, bracketState }: TeamShe
 
   const payload = useMemo(() => {
     return {
-      ...team,
+      id: team.id,
+      name: team.name,
       conference,
       record: {
         wins: Number(wins) || 0,
@@ -283,7 +288,7 @@ export function TeamSheetEditor({ team, notes, allTeams, bracketState }: TeamShe
               <TeamNameWithLogo teamName={team.name} logoSize={42} />
             </h2>
             <h4 className="text-lg font-medium text-muted-foreground md:text-xl">
-              <span className="font-bold">{conference}</span> • <span className="font-bold">{wins}-{losses}</span>
+              <span className="font-bold">{conference}</span> • <span className="font-bold">{snapshot?.record.wins ?? wins}-{snapshot?.record.losses ?? losses}</span>
             </h4>
             {!editing && homeCityState.trim() ? (
               <p className="text-sm text-muted-foreground">
@@ -291,6 +296,13 @@ export function TeamSheetEditor({ team, notes, allTeams, bracketState }: TeamShe
               </p>
             ) : null}
           </div>
+          {snapshot && (
+            <p className="text-sm text-muted-foreground">
+              {season - 1}–{String(season).slice(-2)} record and matchup stats from CollegeBasketballData.
+              {" "}Refreshed <time dateTime={snapshot.fetchedAt}>{new Date(snapshot.fetchedAt).toISOString().slice(0, 10)} UTC</time>.
+              {" "}Rankings and résumé metrics use the saved team sheet.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {parsedTags.map((tag) => (
               <Badge
@@ -336,11 +348,11 @@ export function TeamSheetEditor({ team, notes, allTeams, bracketState }: TeamShe
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="wins">Wins</Label>
+                  <Label htmlFor="wins">{snapshot ? "Saved team sheet wins" : "Wins"}</Label>
                   <Input id="wins" value={wins} onChange={(event) => setWins(event.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="losses">Losses</Label>
+                  <Label htmlFor="losses">{snapshot ? "Saved team sheet losses" : "Losses"}</Label>
                   <Input id="losses" value={losses} onChange={(event) => setLosses(event.target.value)} />
                 </div>
                 <div className="space-y-2 md:col-span-2">
@@ -402,7 +414,7 @@ export function TeamSheetEditor({ team, notes, allTeams, bracketState }: TeamShe
           </Button>
         </div>
 
-        <RatingGauges team={team} teams={allTeams} />
+        <RatingGauges team={displayTeam} teams={allTeams} />
         <TeamTravelPanel team={team} bracketState={bracketState} allTeams={allTeams} />
       </div>
 
