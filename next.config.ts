@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/bracket": ["./data/brackets/*.json"],
+    "/compare": ["./data/brackets/*.json"],
+    "/teams/*": ["./data/brackets/*.json"],
+  },
   async headers() {
     return [
       {

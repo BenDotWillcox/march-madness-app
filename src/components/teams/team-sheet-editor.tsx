@@ -27,7 +27,7 @@ type TeamSheetEditorProps = {
   season: number;
   notes: TeamNote[];
   allTeams: Team[];
-  bracketState: BracketState;
+  bracketState: BracketState | null;
 };
 
 function numberOrNull(value: string) {
@@ -415,7 +415,9 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
         </div>
 
         <RatingGauges team={displayTeam} teams={allTeams} />
-        <TeamTravelPanel team={team} bracketState={bracketState} allTeams={allTeams} />
+        {bracketState && (
+          <TeamTravelPanel key={`${team.id}-${bracketState.year}`} team={team} bracketState={bracketState} allTeams={allTeams} />
+        )}
       </div>
 
       <div className="space-y-3">
@@ -597,7 +599,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
         </div>
       ) : null}
 
-      <TeamNotes teamId={team.id} initialNotes={notes} editable={editing} />
+      <TeamNotes key={team.id} teamId={team.id} initialNotes={notes} editable={editing} />
     </div>
   );
 }

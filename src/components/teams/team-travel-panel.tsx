@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -172,13 +172,6 @@ export function TeamTravelPanel({ team, bracketState, allTeams = [] }: TeamTrave
     return { points, segments };
   }, [projection.legs, projection.stops]);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    setActiveStopIndex(0);
-  }, [open, team.id]);
-
   if (!projection.startGameId) {
     return (
       <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
@@ -188,15 +181,23 @@ export function TeamTravelPanel({ team, bracketState, allTeams = [] }: TeamTrave
   }
 
   return (
-    <section className="space-y-3 rounded-md border p-3">
+    <section id="tournament-travel" className="space-y-3 rounded-md border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold">Tournament Travel Projection</h3>
+          <h3 className="text-base font-semibold">{bracketState.year} Tournament Travel Projection</h3>
           <p className="text-xs text-muted-foreground">
             Path assumes {team.name} wins each game through the championship.
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setActiveStopIndex(0);
+            setOpen(true);
+          }}
+        >
           View Travel Path
         </Button>
       </div>

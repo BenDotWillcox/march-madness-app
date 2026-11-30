@@ -43,6 +43,7 @@ type NoteRow = {
   content: string;
   created_at: string;
   updated_at: string;
+  season?: number;
 };
 
 function getSupabaseServerClient(): SupabaseClient {
@@ -112,6 +113,7 @@ function rowToNote(row: NoteRow): TeamNote {
     content: row.content,
     createdAt: normalizeIsoDate(row.created_at),
     updatedAt: normalizeIsoDate(row.updated_at),
+    season: row.season,
   });
 }
 

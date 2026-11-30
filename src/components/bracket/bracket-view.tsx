@@ -240,7 +240,7 @@ export function BracketView({ initialState, teams }: BracketViewProps) {
             onClick={() => dispatch({ type: "restore", initialState })}
           >
             <ListRestartIcon />
-            Show Current
+            Restore bracket
           </Button>
           <Button
             variant="ghost"

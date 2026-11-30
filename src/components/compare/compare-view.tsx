@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, Minus, TrendingDown, TrendingUp, XIcon } from "lucide-react";
 import { TeamNotes } from "@/components/teams/team-notes";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
@@ -358,13 +359,14 @@ function buildTravelTimeline(projection: TeamTravelProjection, highlightedGameId
 }
 
 type CompareTravelLineProps = {
+  teamTravelHref: string;
   teamName: string;
   projection: TeamTravelProjection;
   highlightedGameId?: string;
   accentColor: string;
 };
 
-function CompareTravelLine({ teamName, projection, highlightedGameId, accentColor }: CompareTravelLineProps) {
+function CompareTravelLine({ teamName, teamTravelHref, projection, highlightedGameId, accentColor }: CompareTravelLineProps) {
   const timeline = useMemo(
     () => buildTravelTimeline(projection, highlightedGameId),
     [highlightedGameId, projection],
@@ -381,7 +383,7 @@ function CompareTravelLine({ teamName, projection, highlightedGameId, accentColo
   return (
     <div className="rounded-md border p-2">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">{teamName}</p>
+        <Link className="text-xs text-muted-foreground underline underline-offset-2" href={teamTravelHref}>{teamName} travel path</Link>
         <p className="text-xs font-semibold">{milesText(lineMiles)}</p>
       </div>
       <div className="relative h-9">
@@ -1310,6 +1312,7 @@ export function CompareView({
             <div className="rounded-lg border p-4 text-sm text-muted-foreground">Loading notes...</div>
           ) : (
             <TeamNotes
+              key={team.id}
               teamId={team.id}
               initialNotes={notesByTeamId[team.id] ?? []}
               editable={false}
@@ -1345,7 +1348,7 @@ export function CompareView({
       ) : null}
       {bracketState && (projectedTravelA || projectedTravelB) ? (
         <section className="rounded-lg border p-4">
-          <h4 className="text-base font-semibold">Travel Distance Projection</h4>
+          <h4 className="text-base font-semibold">{bracketState.year} Travel Distance Projection</h4>
           <p className="mt-1 text-xs text-muted-foreground">
             Assumes each selected team keeps advancing through its bracket path.
           </p>
@@ -1353,6 +1356,7 @@ export function CompareView({
             {projectedTravelA && teamA ? (
               <CompareTravelLine
                 teamName={teamA.name}
+                teamTravelHref={`/teams/${encodeURIComponent(teamA.id)}?travelSeason=${bracketState.year}#tournament-travel`}
                 projection={projectedTravelA}
                 highlightedGameId={bracketGameId}
                 accentColor={normalizeTeamColor(teamA.teamColor) ?? "#6B7280"}
@@ -1361,6 +1365,7 @@ export function CompareView({
             {projectedTravelB && teamB ? (
               <CompareTravelLine
                 teamName={teamB.name}
+                teamTravelHref={`/teams/${encodeURIComponent(teamB.id)}?travelSeason=${bracketState.year}#tournament-travel`}
                 projection={projectedTravelB}
                 highlightedGameId={bracketGameId}
                 accentColor={normalizeTeamColor(teamB.teamColor) ?? "#6B7280"}

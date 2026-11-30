@@ -61,7 +61,7 @@ For a new database, apply the [Supabase migrations](supabase/migrations/) to the
 
 ## Bracket Data Entry
 
-Bracket game assignments live in `data/bracket.json`.
+Bracket game assignments live in `data/brackets/<year>.json`, where the year is the tournament year. Add each new draw in its own file. The bracket page opens the current season and links to the previous year's saved bracket.
 
 - Use `home.teamId` and `away.teamId` to place teams into each game.
 - Use `gameInfo.tipoff` for date/time and `gameInfo.location` for venue.

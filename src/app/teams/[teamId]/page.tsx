@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { TeamSheetEditor } from "@/components/teams/team-sheet-editor";
 import { Button } from "@/components/ui/button";
 import { teamRepo } from "@/lib/data/team-repo";
-import { loadBracketState } from "@/lib/data/bracket-repo";
+import { loadPublishedBracket } from "@/lib/data/bracket-repo";
+import { requestedTournamentSeason } from "@/lib/bracket/season";
 import { currentBasketballSeason, teamForSeason } from "@/lib/metrics/team-season";
 
 export const dynamic = "force-dynamic";
@@ -13,15 +14,17 @@ type TeamPageProps = {
   params: Promise<{
     teamId: string;
   }>;
+  searchParams: Promise<{ travelSeason?: string | string[] }>;
 };
 
-export default async function TeamPage({ params }: TeamPageProps) {
-  const { teamId } = await params;
+export default async function TeamPage({ params, searchParams }: TeamPageProps) {
+  const [{ teamId }, { travelSeason }] = await Promise.all([params, searchParams]);
+  const season = currentBasketballSeason();
   const [team, notes, allTeams, bracketState] = await Promise.all([
     teamRepo.getTeam(teamId),
     teamRepo.listNotes(teamId),
     teamRepo.listTeams(),
-    loadBracketState(),
+    loadPublishedBracket(requestedTournamentSeason(travelSeason, season)),
   ]);
 
   if (!team) {
@@ -29,7 +32,6 @@ export default async function TeamPage({ params }: TeamPageProps) {
   }
 
   const otherTeam = allTeams.find((candidate) => candidate.id !== team.id);
-  const season = currentBasketballSeason();
 
   return (
     <div className="space-y-6">

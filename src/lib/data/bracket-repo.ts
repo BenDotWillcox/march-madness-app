@@ -1,39 +1,28 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { validateBracketLinks } from "@/lib/bracket/engine";
-import { createInitialBracketState } from "@/lib/bracket/initial-state";
 import { bracketStateSchema, type BracketState } from "@/lib/schema/bracket";
 
-const bracketFilePath = path.join(process.cwd(), "data", "bracket.json");
+export async function loadPublishedBracket(year: number): Promise<BracketState | null> {
+  if (!Number.isInteger(year)) return null;
 
-export async function loadBracketState(): Promise<BracketState> {
-  const fallback = createInitialBracketState();
-
-  let raw: unknown;
+  const filePath = path.join(process.cwd(), "data", "brackets", `${year}.json`);
+  let file: string;
   try {
-    const file = await fs.readFile(bracketFilePath, "utf8");
-    raw = JSON.parse(file) as unknown;
+    file = await fs.readFile(filePath, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return fallback;
-    }
-
-    return fallback;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
   }
 
-  const parsed = bracketStateSchema.safeParse(raw);
-  if (!parsed.success) {
-    return fallback;
+  const bracket = bracketStateSchema.parse(JSON.parse(file));
+  if (bracket.year !== year) {
+    throw new Error(`Bracket year ${bracket.year} does not match ${year}.json`);
   }
-
-  if (parsed.data.games.length === 0) {
-    return createInitialBracketState(parsed.data.year);
-  }
-
-  const linkErrors = validateBracketLinks(parsed.data);
+  const linkErrors = validateBracketLinks(bracket);
   if (linkErrors.length > 0) {
-    return createInitialBracketState(parsed.data.year);
+    throw new Error(`Invalid ${year} bracket: ${linkErrors.join(", ")}`);
   }
 
-  return parsed.data;
+  return bracket.games.some((game) => game.home.teamId || game.away.teamId) ? bracket : null;
 }
