@@ -153,11 +153,12 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
         <label className="directory-search">
           <Search aria-hidden="true" size={17} />
           <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search teams or conferences"
-          aria-label="Search teams or conferences"
-          type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search teams or conferences"
+            aria-label="Search teams or conferences"
+            type="search"
+            className="h-10 bg-white pl-10"
           />
         </label>
         <p className="directory-count" aria-live="polite"><strong>{filteredTeams.length}</strong>{query.trim() ? ` of ${teams.length}` : ""} teams</p>

@@ -116,6 +116,13 @@ function paintRelief(
       ctx.drawImage(floor, bx * dpr, by * dpr, w * dpr, h * dpr, tx, ty, w, h);
       ctx.fillStyle = `rgba(255, 249, 228, ${0.09 * falloff * amount})`;
       ctx.fillRect(tx, ty, w, h);
+      // A faint bevel makes the square edges readable even on unpainted wood.
+      ctx.fillStyle = `rgba(255, 253, 238, ${0.54 * falloff * amount})`;
+      ctx.fillRect(tx, ty, w, 1);
+      ctx.fillRect(tx, ty, 1, h);
+      ctx.fillStyle = `rgba(81, 51, 23, ${0.31 * falloff * amount})`;
+      ctx.fillRect(tx, ty + h - 1, w, 1);
+      ctx.fillRect(tx + w - 1, ty, 1, h);
     }
   }
 }
