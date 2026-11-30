@@ -38,19 +38,16 @@ export default async function TeamPage({ params, searchParams }: TeamPageProps) 
   const otherTeam = allTeams.find((candidate) => candidate.id !== team.id);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+    <div className="court-layout">
+      <div className="court-masthead" data-court-surface>
         <div>
-          <h1 className="text-2xl font-bold">{team.name} Team Sheet</h1>
-          {archived && (
-            <p className="text-sm text-muted-foreground">
-              {season - 1}–{String(season).slice(-2)} Division I archive
-            </p>
-          )}
+          <p className="court-kicker">{season - 1}–{String(season).slice(-2)} {archived ? "Division I archive" : "season"} <span>/</span> Team sheet</p>
+          <h1 className="court-title">{team.name}</h1>
+          <p className="court-deck">{team.conference}</p>
         </div>
 
         {otherTeam ? (
-          <Button asChild variant="outline">
+          <Button asChild className="court-action">
             <Link href={{ pathname: "/compare", query: { teamA: team.id, teamB: otherTeam.id, season } }}>Compare Matchup</Link>
           </Button>
         ) : null}

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -147,21 +148,30 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
   }, [query, sortDirection, sortKey, teams]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Input
+    <section aria-label="Team directory" className="directory-panel" data-court-panel>
+      <div className="directory-toolbar">
+        <label className="directory-search">
+          <Search aria-hidden="true" size={17} />
+          <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search teams, conferences..."
-          className="max-w-sm"
-        />
-
-        <p className="text-sm text-muted-foreground">Click column headers to sort.</p>
+          placeholder="Search teams or conferences"
+          aria-label="Search teams or conferences"
+          type="search"
+          />
+        </label>
+        <p className="directory-count" aria-live="polite"><strong>{filteredTeams.length}</strong>{query.trim() ? ` of ${teams.length}` : ""} teams</p>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <Table className="text-[11px] lg:text-xs [&_td]:px-1.5 [&_th]:px-1.5">
+      <div>
+        <Table className="directory-table">
           <TableHeader>
+            <TableRow className="directory-groups">
+              <TableHead scope="colgroup" colSpan={3}>Team profile</TableHead>
+              <TableHead scope="colgroup" colSpan={6}>Predictive rankings</TableHead>
+              <TableHead scope="colgroup" colSpan={2}>Résumé</TableHead>
+              <TableHead scope="colgroup" colSpan={4}>Quad records</TableHead>
+            </TableRow>
             <TableRow>
               <TableHead className="text-left">
                 <button
@@ -286,7 +296,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
               >
                 <TableCell className="text-left">
                   <span className="inline-flex font-medium">
-                    <TeamNameWithLogo teamName={team.name} />
+                    <TeamNameWithLogo teamName={team.name} logoSize={30} />
                   </span>
                 </TableCell>
                 <TableCell className="text-center">{team.conference}</TableCell>
@@ -313,9 +323,12 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
                 </TableCell>
               </TableRow>
             ))}
+            {filteredTeams.length === 0 && (
+              <TableRow><TableCell colSpan={15} className="py-8 text-center">No matching teams found.</TableCell></TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
-    </div>
+    </section>
   );
 }

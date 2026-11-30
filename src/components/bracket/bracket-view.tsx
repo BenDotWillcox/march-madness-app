@@ -223,16 +223,13 @@ export function BracketView({ initialState, teams }: BracketViewProps) {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h3 className="text-lg font-semibold">Tournament Bracket</h3>
-          <p className="text-sm text-muted-foreground">
-            {isMobile
-              ? "Tap a team to advance. Tap the card to compare when both teams are set."
-              : "Click a team to advance (or click again to clear). Compare opens over bracket when both teams are set."}
-          </p>
-        </div>
+    <div className="min-w-0 space-y-4 rounded-xl border bg-card p-3 text-card-foreground shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b pb-4">
+        <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+          {isMobile
+            ? "Tap a team to advance. Tap the card to compare when both teams are set."
+            : "Click a team to advance (or click again to clear). Compare opens over bracket when both teams are set."}
+        </p>
         <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="outline"
@@ -268,7 +265,7 @@ export function BracketView({ initialState, teams }: BracketViewProps) {
           >
             <div
               ref={contentRef}
-              className="mx-auto w-max space-y-8 rounded-xl bg-muted/20 p-3"
+              className="mx-auto w-max space-y-8 rounded-xl bg-muted p-3"
               style={{
                 transform: bracketScale < 1 ? `scale(${bracketScale})` : undefined,
                 transformOrigin: "top left",

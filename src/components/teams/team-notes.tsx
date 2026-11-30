@@ -149,7 +149,7 @@ export function TeamNotes({
 
   function renderNote(note: TeamNote) {
     return (
-      <div key={note.id} className="rounded-md border p-3">
+      <div key={note.id} className="rounded-md border bg-card p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-sm font-medium">
             {editingNoteId === note.id ? "Editing note" : note.author}
@@ -212,7 +212,7 @@ export function TeamNotes({
             />
           </div>
         ) : (
-          <p className="text-sm">{note.content}</p>
+          <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{note.content}</p>
         )}
         <p className="mt-2 text-xs text-muted-foreground">
           Updated {new Date(note.updatedAt).toLocaleString()}
@@ -222,8 +222,8 @@ export function TeamNotes({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
-      <h3 className="text-lg font-semibold">Notes · {season - 1}–{String(season).slice(-2)}</h3>
+    <div className="space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5">
+      <h3 className="text-lg font-bold tracking-tight">Notes · {season - 1}–{String(season).slice(-2)}</h3>
 
       {editable ? (
         <div className="space-y-2">
@@ -245,7 +245,7 @@ export function TeamNotes({
         </div>
       ) : null}
 
-      {status ? <p className="text-sm text-muted-foreground">{status}</p> : null}
+      {status ? <p role="status" className="text-sm text-muted-foreground">{status}</p> : null}
 
       <Separator />
 

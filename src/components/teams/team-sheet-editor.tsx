@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { normalizeTeamColor } from "@/lib/team-color";
+import { normalizeTeamColor, teamColorInk } from "@/lib/team-color";
 import {
   parseTeamTagsFromEditor,
   serializeTeamTagsForEditor,
@@ -111,7 +111,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
   const [tags, setTags] = useState(serializeTeamTagsForEditor(team.tags));
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
-  const accentColor = normalizeTeamColor(teamColor) ?? normalizeTeamColor(team.teamColor ?? "");
+  const accentColor = teamColorInk(normalizeTeamColor(teamColor) ?? team.teamColor);
   const parsedTags = useMemo(() => parseTeamTagsFromEditor(tags), [tags]);
 
   const payload = useMemo(() => {
@@ -276,8 +276,8 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
 
   return (
     <div
-      className="space-y-6 rounded-lg border p-4"
-      style={accentColor ? { borderColor: `${accentColor}99` } : undefined}
+      className="space-y-6 rounded-lg border border-t-4 bg-card p-4 shadow-sm sm:p-6"
+      style={{ borderTopColor: accentColor }}
     >
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">

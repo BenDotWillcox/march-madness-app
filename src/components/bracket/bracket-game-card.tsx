@@ -157,7 +157,7 @@ export function BracketGameCard({
           className={cn(
             "flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
             compact ? "px-1.5 py-1" : "",
-            isWinningSlot(game, game.home) ? "border-emerald-500/70 bg-emerald-500/10" : "",
+            isWinningSlot(game, game.home) ? "border-primary/55 bg-accent text-accent-foreground" : "",
           )}
           onClick={(event) => {
             event.stopPropagation();
@@ -171,7 +171,7 @@ export function BracketGameCard({
             {slotDisplayLabel(game.home, teamsById)}
           </span>
           {isWinningSlot(game, game.home) ? (
-            <span className="inline-flex items-center gap-1 text-emerald-600">
+            <span className="inline-flex items-center gap-1 text-primary">
               <CheckIcon className="size-3.5" />
               <WinnerChevron className="size-3.5" />
             </span>
@@ -184,7 +184,7 @@ export function BracketGameCard({
           className={cn(
             "flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
             compact ? "px-1.5 py-1" : "",
-            isWinningSlot(game, game.away) ? "border-emerald-500/70 bg-emerald-500/10" : "",
+            isWinningSlot(game, game.away) ? "border-primary/55 bg-accent text-accent-foreground" : "",
           )}
           onClick={(event) => {
             event.stopPropagation();
@@ -198,7 +198,7 @@ export function BracketGameCard({
             {slotDisplayLabel(game.away, teamsById)}
           </span>
           {isWinningSlot(game, game.away) ? (
-            <span className="inline-flex items-center gap-1 text-emerald-600">
+            <span className="inline-flex items-center gap-1 text-primary">
               <CheckIcon className="size-3.5" />
               <WinnerChevron className="size-3.5" />
             </span>
@@ -214,7 +214,7 @@ export function BracketGameCard({
           </div>
           <span
             title={tooltip}
-            className="inline-flex items-center text-muted-foreground/80 transition-colors hover:text-foreground cursor-help"
+            className="inline-flex cursor-help items-center text-muted-foreground transition-colors hover:text-foreground"
             aria-label="View game information"
           >
             <CircleHelpIcon className="size-3.5" />

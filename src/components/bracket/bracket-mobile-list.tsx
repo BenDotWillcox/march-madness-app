@@ -88,7 +88,7 @@ function SlotButton({
       type="button"
       className={cn(
         "flex min-w-0 flex-1 items-center gap-1.5 rounded-md border px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted",
-        winning && "border-emerald-500/70 bg-emerald-500/10",
+        winning && "border-primary/55 bg-accent text-accent-foreground",
       )}
       onClick={(e) => {
         e.stopPropagation();
@@ -99,7 +99,7 @@ function SlotButton({
         {showSeed ? <span className="mr-1 font-semibold">({slot.seed})</span> : null}
         {team ? <TeamNameWithLogo teamName={team.name} /> : (slot.sourceLabel ?? "TBD")}
       </span>
-      {winning && <CheckIcon className="size-3.5 shrink-0 text-emerald-600" />}
+      {winning && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
     </button>
   );
 }
@@ -187,13 +187,13 @@ export function BracketMobileList({ games, teamsById, onPickWinner, onCompare }:
   }
 
   return (
-    <div className="space-y-5 rounded-xl bg-muted/20 p-3">
+    <div className="space-y-5">
       {roundDisplayOrder.map(({ round, label }) => {
         const roundGames = gamesByRound.get(round);
         if (!roundGames?.length) return null;
         return (
           <section key={round} className="space-y-2">
-            <h4 className="sticky top-0 z-10 bg-background/90 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground backdrop-blur-sm">
+            <h4 className="sticky top-0 z-10 rounded-sm bg-muted px-2 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-foreground">
               {label}
               <span className="ml-2 font-normal">({roundGames.length})</span>
             </h4>

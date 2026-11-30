@@ -2,7 +2,7 @@
 
 import type { Team } from "@/lib/schema/team";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
-import { normalizeTeamColor } from "@/lib/team-color";
+import { normalizeTeamColor, teamColorInk } from "@/lib/team-color";
 import { cn } from "@/lib/utils";
 import {
   createRatingBounds,
@@ -46,10 +46,11 @@ function formatRatingValue(value: number | null | undefined) {
 export function RatingGauges({ team, teams, opponent = null, className }: RatingGaugesProps) {
   const bounds = createRatingBounds(teams);
   const radarBounds = createRadarBounds(teams);
-  const radarColor = normalizeTeamColor(team.teamColor) ?? "hsl(var(--chart-1))";
+  const radarColor = teamColorInk(team.teamColor);
+  const brandColor = normalizeTeamColor(team.teamColor) ?? radarColor;
 
   return (
-    <div className={cn("w-full rounded-md border p-3", className)}>
+    <div className={cn("w-full rounded-lg border bg-card p-3", className)}>
       <p className="mb-2 text-sm font-semibold">Ratings</p>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {ratingGaugeMetrics.map((metric) => {
@@ -116,7 +117,7 @@ export function RatingGauges({ team, teams, opponent = null, className }: Rating
                     </PolarRadiusAxis>
                     <RadialBar
                       dataKey="value"
-                      background={{ fill: "hsl(var(--muted))" }}
+                      background={{ fill: "var(--muted)" }}
                       cornerRadius={6}
                     />
                   </RadialBarChart>
@@ -163,11 +164,11 @@ export function RatingGauges({ team, teams, opponent = null, className }: Rating
               <ChartContainer config={radarConfig} className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <RadarChart data={radarData} outerRadius="72%">
-                    <PolarGrid stroke="hsl(0 0% 100% / 0.8)" />
-                    <PolarAngleAxis dataKey="stat" tick={{ fontSize: 10 }} />
+                    <PolarGrid stroke="var(--border)" />
+                    <PolarAngleAxis dataKey="stat" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
                     <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                     <Tooltip
-                      cursor={{ stroke: "hsl(0 0% 100% / 0.8)", strokeWidth: 1 }}
+                      cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }}
                       content={({ active, payload, label }) => {
                         if (!active || !payload?.length) {
                           return null;
@@ -185,7 +186,7 @@ export function RatingGauges({ team, teams, opponent = null, className }: Rating
                         const normalized = point?.score == null ? "-" : `${Math.round(point.score)}%`;
 
                         return (
-                          <div className="rounded-md border bg-background/95 px-2 py-1.5 text-xs shadow-sm">
+                          <div className="rounded-md border bg-popover px-2 py-1.5 text-xs shadow-sm">
                             <p className="font-medium">{label}</p>
                             <p className="text-muted-foreground">Raw: {rawValue}</p>
                             <p className="text-muted-foreground">Normalized: {normalized}</p>
@@ -196,13 +197,14 @@ export function RatingGauges({ team, teams, opponent = null, className }: Rating
                     <Radar
                       dataKey="score"
                       stroke={radarColor}
-                      fill={radarColor}
-                      fillOpacity={0.5}
+                      strokeWidth={2}
+                      fill={`color-mix(in srgb, ${brandColor} 50%, ${radarColor})`}
+                      fillOpacity={0.45}
                       dot={{
                         r: 3,
-                        fill: "hsl(0 0% 100%)",
+                        fill: brandColor,
                         stroke: radarColor,
-                        strokeWidth: 1,
+                        strokeWidth: 1.5,
                       }}
                     />
                   </RadarChart>

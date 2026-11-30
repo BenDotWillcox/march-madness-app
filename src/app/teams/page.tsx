@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { TeamsTable } from "@/components/teams/teams-table";
 import { Button } from "@/components/ui/button";
 import { teamRepo } from "@/lib/data/team-repo";
@@ -12,18 +13,17 @@ export default async function TeamsPage() {
   const teams = await teamRepo.listTeams(season);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="court-layout">
+      <div className="court-masthead" data-court-surface>
         <div>
-          <h2 className="text-2xl font-bold">Teams</h2>
-          <p className="text-sm text-muted-foreground">
-            Team sheets with predictive + resume metrics and notes.
-          </p>
+          <p className="court-kicker">{season - 1}–{String(season).slice(-2)} season <span>/</span> Division I</p>
+          <h1 className="court-title">Team directory</h1>
+          <p className="court-deck">Team sheets, rankings, and scouting notes.</p>
         </div>
 
         {teams.length > 1 ? (
-          <Button asChild>
-            <Link href={`/compare?teamA=${teams[0].id}&teamB=${teams[1].id}`}>Quick Compare</Link>
+          <Button asChild size="lg" className="court-action">
+            <Link href={`/compare?teamA=${teams[0].id}&teamB=${teams[1].id}`}>Quick Compare <ArrowUpRight aria-hidden="true" /></Link>
           </Button>
         ) : null}
       </div>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Minus, TrendingDown, TrendingUp, XIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus, TrendingDown, TrendingUp, XIcon } from "lucide-react";
 import { TeamNotes } from "@/components/teams/team-notes";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { RatingGauges } from "@/components/teams/rating-gauges";
@@ -21,7 +21,7 @@ import { formatRecord } from "@/lib/format";
 import { getTeamLogoPath, getTeamLogoPlaceholderPath } from "@/lib/team-logo";
 import type { Game } from "@/lib/schema/game";
 import type { BracketState } from "@/lib/schema/bracket";
-import { normalizeTeamColor } from "@/lib/team-color";
+import { teamColorInk } from "@/lib/team-color";
 import { teamTagBadgeClass } from "@/lib/tags";
 import type { TeamNote } from "@/lib/schema/note";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,7 @@ function winnerClass(a: number | null, b: number | null, lowerIsBetter: boolean)
   }
 
   const aWins = lowerIsBetter ? a < b : a > b;
-  return aWins ? "font-semibold text-emerald-600" : "";
+  return aWins ? "font-semibold text-emerald-800" : "";
 }
 
 function valueToNumber(value: unknown) {
@@ -192,7 +192,7 @@ function teamForGameSide(teamName: string, teams: Team[]) {
 
   return {
     team: matched,
-    color: normalizeTeamColor(matched.teamColor) ?? "#6B7280",
+    color: teamColorInk(matched.teamColor),
   };
 }
 
@@ -394,7 +394,7 @@ function CompareTravelLine({ teamName, teamTravelHref, projection, highlightedGa
                 key={`compare-distance-${teamName}-${segment.id}`}
                 className={cn(
                   "absolute -translate-x-1/2 whitespace-nowrap text-[10px] font-medium",
-                  segment.includesHighlightedGame ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
+                  segment.includesHighlightedGame ? "text-emerald-800" : "text-muted-foreground",
                 )}
                 style={{ left: `${segment.centerPercent}%` }}
               >
@@ -412,8 +412,8 @@ function CompareTravelLine({ teamName, teamTravelHref, projection, highlightedGa
                 key={`compare-segment-${teamName}-${segment.id}`}
                 className={cn(
                   "h-2 border-r border-background/60",
-                  !segment.includesHighlightedGame && "bg-white/90",
-                  segment.includesHighlightedGame && "h-3 -mt-0.5 bg-emerald-500 shadow-[0_0_16px_rgba(16,185,129,0.75)]",
+                  !segment.includesHighlightedGame && "bg-muted-foreground/50",
+                  segment.includesHighlightedGame && "h-3 -mt-0.5 bg-emerald-700",
                 )}
                 style={{ width: `${segment.widthPercent}%` }}
               />
@@ -445,12 +445,13 @@ type BettingPanelProps = {
 
 function BettingPanel({ game, teams, loading, error }: BettingPanelProps) {
   const [activeWinSlice, setActiveWinSlice] = useState<"home" | "away" | null>(null);
+  const awayPatternId = useId();
   const loadingText = loading ? "Loading betting lines..." : null;
   const errorText = !loading && error ? error : null;
   const home = teamForGameSide(game.home, teams);
   const away = teamForGameSide(game.away, teams);
-  const homeColor = home?.color ?? "#60A5FA";
-  const awayColor = away?.color ?? "#F87171";
+  const homeColor = home?.color ?? "#245AA2";
+  const awayColor = away?.color ?? "#A43B37";
   const winProbSplit = resolveWinProbSplit(game.homeWinProb, game.awayWinProb);
   const homeWinProb = winProbSplit?.home ?? 50;
   const awayWinProb = winProbSplit?.away ?? 50;
@@ -491,7 +492,7 @@ function BettingPanel({ game, teams, loading, error }: BettingPanelProps) {
     spreadLeanTeam === game.home ? homeColor : spreadLeanTeam === game.away ? awayColor : null;
   const spreadBarColor =
     spreadEdgeDirection === "neutral"
-      ? "hsl(var(--muted-foreground))"
+      ? "var(--muted-foreground)"
       : spreadLeanColor ?? (spreadEdgeDirection === "under" ? "#10B981" : "#F43F5E");
   const spreadDiffBadgeStyle =
     spreadHasEdge && spreadLeanColor
@@ -531,7 +532,7 @@ function BettingPanel({ game, teams, loading, error }: BettingPanelProps) {
         : null;
 
   return (
-    <section className="space-y-2 rounded-lg border p-4">
+    <section className="space-y-2 rounded-lg border bg-card p-4">
       <div>
         <h4 className="text-base font-semibold">Betting Context</h4>
         <p className="text-sm text-muted-foreground">Model projection vs market line for this bracket game.</p>
@@ -545,12 +546,18 @@ function BettingPanel({ game, teams, loading, error }: BettingPanelProps) {
             <div className="mt-3 flex flex-1 flex-col items-center justify-between gap-3">
               <div className="relative h-56 w-56">
                 <svg width={donutSize} height={donutSize} viewBox={`0 0 ${donutSize} ${donutSize}`} className="-rotate-90">
+                  <defs>
+                    <pattern id={awayPatternId} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                      <rect width="8" height="8" fill={awayColor} />
+                      <rect width="2" height="8" fill="var(--card)" opacity={0.65} />
+                    </pattern>
+                  </defs>
                   <circle
                     cx={donutSize / 2}
                     cy={donutSize / 2}
                     r={donutRadius}
                     fill="none"
-                    stroke="hsl(var(--muted))"
+                    stroke="var(--muted)"
                     strokeWidth={donutStroke}
                   />
                   <circle
@@ -577,7 +584,7 @@ function BettingPanel({ game, teams, loading, error }: BettingPanelProps) {
                     cy={donutSize / 2}
                     r={donutRadius}
                     fill="none"
-                    stroke={awayColor}
+                    stroke={`url(#${awayPatternId})`}
                     strokeWidth={activeWinSlice === "away" ? donutStroke + 8 : donutStroke}
                     strokeDasharray={`${awayArcLength} ${donutCircumference - awayArcLength}`}
                     strokeDashoffset={-homeArcLength}
@@ -613,13 +620,17 @@ function BettingPanel({ game, teams, loading, error }: BettingPanelProps) {
                 {hoveredTeamLabel ? <span>{hoveredTeamLabel}</span> : null}
               </div>
               <div className="grid w-full grid-cols-2 gap-2 text-[11px] font-medium">
-                <span className="flex items-center gap-2 rounded border border-white/20 px-2 py-1 text-white">
-                  <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: awayColor }} aria-hidden="true" />
+                <span className="flex items-center gap-2 rounded border px-2 py-1 text-foreground">
+                  <span
+                    className="size-3 shrink-0 rounded-full"
+                    style={{ background: `repeating-linear-gradient(45deg, ${awayColor} 0 3px, var(--card) 3px 4px)` }}
+                    aria-hidden="true"
+                  />
                   <span className="min-w-0 truncate">
                     {game.away}: {awayWinProb.toFixed(1)}%
                   </span>
                 </span>
-                <span className="flex items-center gap-2 rounded border border-white/20 px-2 py-1 text-white">
+                <span className="flex items-center gap-2 rounded border px-2 py-1 text-foreground">
                   <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: homeColor }} aria-hidden="true" />
                   <span className="min-w-0 truncate">
                     {game.home}: {homeWinProb.toFixed(1)}%
@@ -1150,12 +1161,12 @@ export function CompareView({
   }
 
   function teamSheet(team: Team, opponent: Team | null, side: PickerSlot) {
-    const accentColor = normalizeTeamColor(team.teamColor);
+    const accentColor = teamColorInk(team.teamColor);
 
     return (
       <div
-        className="h-full space-y-4 rounded-lg border p-4"
-        style={accentColor ? { borderColor: `${accentColor}99` } : undefined}
+        className="h-full min-w-0 space-y-4 rounded-lg border border-t-4 bg-card p-4 shadow-sm"
+        style={{ borderTopColor: accentColor }}
       >
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-3">
@@ -1326,15 +1337,11 @@ export function CompareView({
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">
-        How to use: click the <span className="font-semibold">+</span> button, search for a team as
-        you type, and add up to two team sheets for side-by-side comparison.
-      </p>
       {bracketGameId && season ? (
         bettingGame ? (
           <BettingPanel game={bettingGame} teams={teams} loading={isBettingLoading} error={bettingError} />
         ) : (
-          <section className="rounded-lg border p-4">
+          <section className="rounded-lg border bg-card p-4">
             <h4 className="text-base font-semibold">Betting Context</h4>
             {isBettingLoading ? (
               <p className="mt-1 text-sm text-muted-foreground">Loading betting lines...</p>
@@ -1347,7 +1354,7 @@ export function CompareView({
         )
       ) : null}
       {bracketState && (projectedTravelA || projectedTravelB) ? (
-        <section className="rounded-lg border p-4">
+        <section className="rounded-lg border bg-card p-4">
           <h4 className="text-base font-semibold">{bracketState.year} Travel Distance Projection</h4>
           <p className="mt-1 text-xs text-muted-foreground">
             Assumes each selected team keeps advancing through its bracket path.
@@ -1359,7 +1366,7 @@ export function CompareView({
                 teamTravelHref={`/teams/${encodeURIComponent(teamA.id)}?travelSeason=${bracketState.year}#tournament-travel`}
                 projection={projectedTravelA}
                 highlightedGameId={bracketGameId}
-                accentColor={normalizeTeamColor(teamA.teamColor) ?? "#6B7280"}
+                accentColor={teamColorInk(teamA.teamColor)}
               />
             ) : null}
             {projectedTravelB && teamB ? (
@@ -1368,7 +1375,7 @@ export function CompareView({
                 teamTravelHref={`/teams/${encodeURIComponent(teamB.id)}?travelSeason=${bracketState.year}#tournament-travel`}
                 projection={projectedTravelB}
                 highlightedGameId={bracketGameId}
-                accentColor={normalizeTeamColor(teamB.teamColor) ?? "#6B7280"}
+                accentColor={teamColorInk(teamB.teamColor)}
               />
             ) : null}
             <div className="rounded-md border p-2 text-sm">
@@ -1398,7 +1405,7 @@ export function CompareView({
             </div>
           </div>
           {missingBracketLocations.length > 0 ? (
-            <p className="mt-2 text-xs text-amber-600">
+            <p className="mt-2 text-xs text-amber-800">
               Missing site coordinates: {missingBracketLocations.join(", ")}
             </p>
           ) : null}
@@ -1424,15 +1431,14 @@ export function CompareView({
       ) : null}
 
       {!teamA ? (
-        <div className="flex min-h-[60vh] items-center justify-center rounded-lg border border-dashed">
+        <div data-court-surface className="flex min-h-[50vh] items-center justify-center rounded-lg border border-dashed border-foreground/30">
           <Button
             type="button"
-            variant="outline"
-            className="h-44 w-44 text-7xl font-light"
+            size="lg"
             onClick={() => openPicker("left")}
             aria-label="Add first team"
           >
-            +
+            <Plus aria-hidden="true" /> Add first team
           </Button>
         </div>
       ) : teamB ? (
@@ -1441,17 +1447,16 @@ export function CompareView({
           {teamSheet(teamB, teamA, "right")}
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_7rem]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_12rem]">
           {teamSheet(teamA, null, "left")}
-          <div className="flex items-center justify-center rounded-lg border border-dashed">
+          <div data-court-surface className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-foreground/30">
             <Button
               type="button"
               variant="outline"
-              className="h-24 w-24 text-5xl font-light"
               onClick={() => openPicker("right")}
               aria-label="Add second team"
             >
-              +
+              <Plus aria-hidden="true" /> Add opponent
             </Button>
           </div>
         </div>

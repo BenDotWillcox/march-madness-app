@@ -24,12 +24,13 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
   const bracketGame = bracketState?.games.find((game) => game.id === params.bracketGameId);
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-2xl font-bold">Compare Teams</h2>
-        <p className="text-sm text-muted-foreground">
-          {season === currentSeason ? "Side-by-side team sheet comparison for live matchup decisions." : `${season} tournament archive`}
-        </p>
+    <div className="court-layout">
+      <div className="court-masthead" data-court-surface>
+        <div>
+          <p className="court-kicker">{season - 1}–{String(season).slice(-2)} season <span>/</span> {season === currentSeason ? "Division I" : "Tournament archive"}</p>
+          <h1 className="court-title">Compare teams</h1>
+          <p className="court-deck">See how two teams match up, side by side.</p>
+        </div>
       </div>
 
       <CompareView

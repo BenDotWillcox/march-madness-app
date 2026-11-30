@@ -163,7 +163,7 @@ export function metricWinnerClass(
     return "";
   }
 
-  return value > opponentValue ? "text-emerald-600 font-semibold" : "";
+  return value > opponentValue ? "text-emerald-800 font-semibold" : "";
 }
 
 export function ratingScaleColor(normalizedPercent: number | null | undefined) {
@@ -173,7 +173,7 @@ export function ratingScaleColor(normalizedPercent: number | null | undefined) {
 
   // 0 -> red, 50 -> yellow, 100 -> green
   const hue = Math.max(0, Math.min(120, (normalizedPercent / 100) * 120));
-  return `hsl(${hue} 78% 46%)`;
+  return `hsl(${hue} 78% 31%)`;
 }
 
 export function rankDisplay(

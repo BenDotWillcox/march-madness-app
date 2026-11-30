@@ -20,7 +20,7 @@ import {
   type RadarMetricKey,
 } from "@/lib/metrics/rating-normalization";
 import type { Team } from "@/lib/schema/team";
-import { normalizeTeamColor } from "@/lib/team-color";
+import { teamColorInk } from "@/lib/team-color";
 import { cn } from "@/lib/utils";
 
 type DirectCompareRadarDialogProps = {
@@ -81,8 +81,8 @@ function formatNormalized(value: number) {
 export function DirectCompareRadarDialog({ open, onOpenChange, teams, teamA, teamB }: DirectCompareRadarDialogProps) {
   const [mode, setMode] = useState<CompareMode>("like-for-like");
   const radarBounds = useMemo(() => createRadarBounds(teams), [teams]);
-  const teamAColor = normalizeTeamColor(teamA.teamColor) ?? "hsl(var(--chart-1))";
-  const teamBColor = normalizeTeamColor(teamB.teamColor) ?? "hsl(var(--chart-2))";
+  const teamAColor = teamColorInk(teamA.teamColor);
+  const teamBColor = teamColorInk(teamB.teamColor);
 
   const metricMetaByKey = useMemo(() => {
     const map = new Map<RadarMetricKey, RadarMetricMeta>();
@@ -186,7 +186,7 @@ export function DirectCompareRadarDialog({ open, onOpenChange, teams, teamA, tea
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="!top-0 !left-0 !translate-x-0 !translate-y-0 h-screen w-screen !max-w-none rounded-none border-0 overflow-y-auto p-4 sm:p-6"
+        className="!top-0 !left-0 !translate-x-0 !translate-y-0 h-dvh w-screen !max-w-none rounded-none border-0 overflow-y-auto bg-card p-4 sm:p-6"
         showCloseButton={false}
       >
         <DialogHeader className="space-y-3">
@@ -239,11 +239,11 @@ export function DirectCompareRadarDialog({ open, onOpenChange, teams, teamA, tea
         <div className="space-y-4 rounded-md border p-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="inline-flex items-center gap-2 rounded-md border px-2 py-1">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: teamAColor }} aria-hidden="true" />
+              <span className="w-6 border-t-[3px]" style={{ borderColor: teamAColor }} aria-hidden="true" />
               <span className="font-medium">{teamA.name}</span>
             </span>
             <span className="inline-flex items-center gap-2 rounded-md border px-2 py-1">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: teamBColor }} aria-hidden="true" />
+              <span className="w-6 border-t-[3px] border-dashed" style={{ borderColor: teamBColor }} aria-hidden="true" />
               <span className="font-medium">{teamB.name}</span>
             </span>
           </div>
@@ -251,11 +251,11 @@ export function DirectCompareRadarDialog({ open, onOpenChange, teams, teamA, tea
           <div className="h-[80vh] min-h-[560px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={chartData} outerRadius="70%">
-                <PolarGrid stroke="hsl(0 0% 100% / 0.8)" />
-                <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11 }} />
+                <PolarGrid stroke="var(--border)" />
+                <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
                 <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                 <Tooltip
-                  cursor={{ stroke: "hsl(var(--foreground) / 0.6)", strokeWidth: 1 }}
+                  cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) {
                       return null;
@@ -267,7 +267,7 @@ export function DirectCompareRadarDialog({ open, onOpenChange, teams, teamA, tea
                     }
 
                     return (
-                      <div className="space-y-1 rounded-md border bg-background/95 px-2 py-1.5 text-xs shadow-sm">
+                      <div className="space-y-1 rounded-md border bg-popover px-2 py-1.5 text-xs shadow-sm">
                         <p className="font-medium">{label}</p>
                         <p className="text-muted-foreground">
                           {teamA.name} {datum.teamAStatLabel}: {formatRaw(datum.teamARaw)} ({formatNormalized(datum.teamAScore)})
@@ -283,17 +283,20 @@ export function DirectCompareRadarDialog({ open, onOpenChange, teams, teamA, tea
                   name={teamA.name}
                   dataKey="teamAScore"
                   stroke={teamAColor}
+                  strokeWidth={2.5}
                   fill={teamAColor}
-                  fillOpacity={0.33}
-                  dot={{ r: 2.5, fill: teamAColor, stroke: "hsl(var(--background))", strokeWidth: 1 }}
+                  fillOpacity={0.18}
+                  dot={{ r: 2.5, fill: teamAColor, stroke: "var(--card)", strokeWidth: 1 }}
                 />
                 <Radar
                   name={teamB.name}
                   dataKey="teamBScore"
                   stroke={teamBColor}
+                  strokeWidth={2.5}
+                  strokeDasharray="7 4"
                   fill={teamBColor}
-                  fillOpacity={0.3}
-                  dot={{ r: 2.5, fill: teamBColor, stroke: "hsl(var(--background))", strokeWidth: 1 }}
+                  fillOpacity={0.12}
+                  dot={{ r: 3, fill: "var(--card)", stroke: teamBColor, strokeWidth: 1.5 }}
                 />
               </RadarChart>
             </ResponsiveContainer>
