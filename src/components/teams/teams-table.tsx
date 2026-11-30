@@ -41,6 +41,7 @@ function formatQuadRecord(wins?: number, losses?: number) {
 
 type DirectoryColumn = {
   label: string;
+  width: string;
   sortKey?: SortKey;
   source?: "net" | "kenpom" | "evanmiya" | "torvik";
   value: (team: Team) => ReactNode;
@@ -50,33 +51,34 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
   {
     id: "profile", label: "Team profile",
     columns: [
-      { label: "Team", sortKey: "name", value: (t) => <TeamNameWithLogo teamName={t.name} logoSize={30} /> },
-      { label: "Conference", sortKey: "conference", value: (t) => t.conference },
-      { label: "Record", sortKey: "record", value: (t) => formatRecord(t.record.wins, t.record.losses) },
+      { label: "Team", sortKey: "name", width: "var(--team-column-width)", value: (t) => <TeamNameWithLogo teamName={t.name} logoSize={30} /> },
+      { label: "Conference", sortKey: "conference", width: "7.5rem", value: (t) => t.conference },
+      { label: "Record", sortKey: "record", width: "4.5rem", value: (t) => formatRecord(t.record.wins, t.record.losses) },
     ],
   },
   {
     id: "predictive", label: "Predictive rankings",
     columns: [
-      { label: "NET", sortKey: "net", source: "net", value: (t) => t.predictiveMetrics.netRanking },
-      { label: "KenPom", sortKey: "kenpom", source: "kenpom", value: (t) => t.predictiveMetrics.kenpomAdjEm },
-      { label: "EvanMiya", sortKey: "evanMiya", source: "evanmiya", value: (t) => t.predictiveMetrics.evanMiyaRank },
-      { label: "Torvik", sortKey: "torvik", source: "torvik", value: (t) => t.predictiveMetrics.bartTorvikRank },
-      { label: "Adj Off", sortKey: "offense", value: (t) => t.predictiveMetrics.offenseAdj },
-      { label: "Adj Def", sortKey: "defense", value: (t) => t.predictiveMetrics.defenseAdj },
+      { label: "NET", sortKey: "net", width: "3.75rem", source: "net", value: (t) => t.predictiveMetrics.netRanking },
+      { label: "KenPom", sortKey: "kenpom", width: "5rem", source: "kenpom", value: (t) => t.predictiveMetrics.kenpomAdjEm },
+      { label: "EvanMiya", sortKey: "evanMiya", width: "5.625rem", source: "evanmiya", value: (t) => t.predictiveMetrics.evanMiyaRank },
+      { label: "Torvik", sortKey: "torvik", width: "4.375rem", source: "torvik", value: (t) => t.predictiveMetrics.bartTorvikRank },
+      { label: "Adj Off", sortKey: "offense", width: "4.5rem", value: (t) => t.predictiveMetrics.offenseAdj },
+      { label: "Adj Def", sortKey: "defense", width: "4.5rem", value: (t) => t.predictiveMetrics.defenseAdj },
     ],
   },
   {
     id: "resume", label: "Résumé",
     columns: [
-      { label: "WAB", sortKey: "wab", value: (t) => t.resumeMetrics.wab },
-      { label: "KPI", sortKey: "kpi", value: (t) => t.resumeMetrics.kpi },
+      { label: "WAB", sortKey: "wab", width: "3.875rem", value: (t) => t.resumeMetrics.wab },
+      { label: "KPI", sortKey: "kpi", width: "3.375rem", value: (t) => t.resumeMetrics.kpi },
     ],
   },
   {
     id: "quad", label: "Quad records",
     columns: ([1, 2, 3, 4] as const).map((q) => ({
       label: `Q${q}`,
+      width: "3rem",
       value: (t) => formatQuadRecord(t.resumeMetrics[`q${q}Wins`], t.resumeMetrics[`q${q}Losses`]),
     })),
   },
@@ -246,7 +248,11 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
           tabIndex: 0,
         }}
       >
-        {groups.map((group) => <colgroup key={group.id} span={group.columns.length} />)}
+        {groups.map((group) => (
+          <colgroup key={group.id}>
+            {group.columns.map((column) => <col key={column.label} style={{ width: column.width }} />)}
+          </colgroup>
+        ))}
         <TableHeader>
           <TableRow className="directory-groups">
             {groups.map((group) => (
@@ -269,7 +275,9 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
                 {key ? (
                   <button type="button" onClick={() => handleSort(key)}>
                     {label}
-                    {sortKey === key && <span aria-hidden="true">{sortDirection === "asc" ? "↑" : "↓"}</span>}
+                    <span className="directory-sort-indicator" aria-hidden="true">
+                      {sortKey === key && sortDirection === "desc" ? "↓" : "↑"}
+                    </span>
                   </button>
                 ) : label}
               </TableHead>

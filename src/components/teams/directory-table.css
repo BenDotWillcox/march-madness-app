@@ -1,6 +1,11 @@
+:root:has(.directory-scroll) {
+  scrollbar-gutter: stable;
+}
+
 .directory-scroll {
   isolation: isolate;
   overflow: auto;
+  scrollbar-gutter: stable;
   max-height: calc(100dvh - 7rem);
   scroll-padding-block-start: 4.25rem;
 }
@@ -12,6 +17,8 @@
 
 .directory-table {
   --section-rule: #b9b6a9;
+  --team-column-width: 15rem;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
   min-width: 62rem;
@@ -89,6 +96,7 @@
 
 .directory-table .directory-labels th {
   height: 2.4rem;
+  padding-inline: .25rem;
   color: var(--ink);
   background: var(--label);
   box-shadow: inset 0 -2px var(--section-rule);
@@ -131,6 +139,12 @@
   padding: .3rem .15rem;
   cursor: pointer;
 }
+.directory-sort-indicator {
+  inline-size: .75rem;
+  flex: none;
+  text-align: center;
+}
+.directory-labels th:not([aria-sort]) .directory-sort-indicator { visibility: hidden; }
 .directory-table .directory-labels button:hover { text-decoration: underline; }
 .directory-table .directory-labels button:focus-visible { outline: 2px solid currentColor; }
 
@@ -145,7 +159,11 @@
 .directory-table tbody td[data-group="resume"], .directory-table tbody td[data-group="quad"] {
   background: color-mix(in srgb, var(--row-paper) 76%, var(--band));
 }
-.directory-table tbody td:nth-child(2) { color: var(--muted-foreground); }
+.directory-table tbody td:nth-child(2) {
+  color: var(--muted-foreground);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .directory-table [data-team-column] {
   position: sticky;
@@ -162,15 +180,20 @@
 .directory-table .directory-labels [data-team-column] {
   padding-inline-start: 1rem;
 }
-.directory-table [data-team-column] > span { vertical-align: middle; }
+.directory-table tbody [data-team-column] > span {
+  max-width: 100%;
+  vertical-align: middle;
+  white-space: normal;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.directory-table tbody [data-team-column] > span > span {
+  min-width: 0;
+}
 
 @media (max-width: 640px) {
-  .directory-table [data-team-column] { width: clamp(8rem, 36vw, 10rem); }
-  .directory-table tbody [data-team-column] > span {
-    width: clamp(7rem, 32vw, 9rem);
-    white-space: normal;
-    line-height: 1.2;
-  }
+  .directory-table { --team-column-width: clamp(8rem, 36vw, 10rem); }
   .directory-table tbody [data-team-column], .directory-table .directory-labels [data-team-column] {
     padding-inline-start: .65rem;
   }
