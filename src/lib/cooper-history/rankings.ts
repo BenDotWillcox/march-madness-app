@@ -1,5 +1,6 @@
 import "server-only";
 import Papa from "papaparse";
+import { HISTORY_TEAM_LIMIT } from "./selection";
 
 export { normalizeHistoryRange } from "./range";
 
@@ -11,8 +12,13 @@ export type HistoryRanking = {
   rangeSeasons: number;
 };
 
+export type HistorySeries = {
+  team: string;
+  points: { season: number; elo: number }[];
+};
+
 // The original Cooper visualization's immutable snapshot of Silver Bulletin's
-// season-ending men's ratings. Only the requested top 25 go to the browser.
+// season-ending men's ratings. Parse it once for rankings and team comparisons.
 const archiveUrl =
   "https://raw.githubusercontent.com/BenDotWillcox/web/9fd5126976884d7e1b64b0ae465e2a53213f0918/public/data/Cooper_elo_data.csv";
 
@@ -65,6 +71,28 @@ function getArchive(): Promise<Archive> {
 
 export async function getHistorySeasons(): Promise<number[]> {
   return [...(await getArchive()).seasons];
+}
+
+export async function getHistoryTeams(): Promise<string[]> {
+  const { teams } = await getArchive();
+  return Array.from(teams.keys()).sort((left, right) => left.localeCompare(right));
+}
+
+export async function getHistorySeries(teams: string[]): Promise<HistorySeries[]> {
+  const selected = [...new Set(teams)];
+  if (selected.length > HISTORY_TEAM_LIMIT) {
+    throw new RangeError(`Choose up to ${HISTORY_TEAM_LIMIT} teams to compare.`);
+  }
+  if (!selected.length) return [];
+
+  const archive = await getArchive();
+  return selected.map((team) => {
+    const observations = archive.teams.get(team);
+    if (!observations) throw new RangeError("Choose a team from the COOPER archive.");
+    const points = Array.from(observations, ([season, elo]) => ({ season, elo }));
+    points.sort((left, right) => left.season - right.season);
+    return { team, points };
+  });
 }
 
 export async function getHistoryRankings(from: number, to: number): Promise<HistoryRanking[]> {

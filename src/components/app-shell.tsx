@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, Check, ChevronDown, GitFork, UsersRound } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeftRight, ChartNoAxesCombined, Check, ChevronDown, GitFork, ListOrdered, UsersRound } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { CourtFloor } from "@/components/court-floor";
 import { cn } from "@/lib/utils";
@@ -18,10 +19,37 @@ const sections = [
   { label: "Cooper History", href: "/cooper-history" },
 ] as const;
 
+const historyTabs = [
+  { href: "/cooper-history", label: "Rankings", icon: ListOrdered },
+  { href: "/cooper-history/explorer", label: "Team Explorer", icon: ChartNoAxesCombined },
+] as const;
+
+function HistoryNav({ pathname }: { pathname: string }) {
+  const [lastView, setLastView] = useState<Record<string, string>>({});
+  return (
+    <nav aria-label="Cooper History" className="court-nav whitespace-nowrap max-[360px]:[&_a]:px-1 max-[360px]:[&_a]:text-[.72rem]">
+      {historyTabs.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={lastView[href] ?? href} aria-current={pathname === href ? "page" : undefined}
+          onNavigate={(event) => {
+            if (pathname === href) {
+              event.preventDefault();
+              return;
+            }
+            const { pathname: path, search } = window.location;
+            setLastView((views) => ({ ...views, [path]: path + search }));
+          }}>
+          <Icon aria-hidden="true" size={15} strokeWidth={1.9} />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const wide = pathname.startsWith("/compare") || pathname.startsWith("/bracket");
-  const isHistory = pathname === "/cooper-history";
+  const isHistory = pathname === "/cooper-history" || pathname.startsWith("/cooper-history/");
   const section = isHistory ? sections[1] : sections[0];
 
   return (
@@ -50,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
-          {!isHistory && (
+          {isHistory ? <HistoryNav pathname={pathname} /> : (
             <nav aria-label="Main navigation" className="court-nav">
               {navItems.map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}>

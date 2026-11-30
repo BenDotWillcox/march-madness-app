@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HistoryPage } from "@/components/cooper-history/history-page";
 import { HistoryCards } from "@/components/cooper-history/rankings";
 import { getHistoryRankings, getHistorySeasons } from "@/lib/cooper-history/rankings";
 import { normalizeHistoryRange } from "@/lib/cooper-history/range";
@@ -20,26 +21,13 @@ export default async function CooperHistoryPage({ searchParams }: { searchParams
   const rankings = await getHistoryRankings(...range);
 
   return (
-    <div className="court-layout">
-      <header className="court-masthead" data-court-surface>
-        <div>
-          <p className="court-kicker">Season archive <span>{seasons[0]}–{seasons[seasons.length - 1]}</span></p>
-          <h1 className="court-title">Cooper History</h1>
-          <p className="court-deck">Explore the top 25 programs by average season-ending Cooper Elo.</p>
-        </div>
-      </header>
+    <HistoryPage title="Cooper History" description="Explore the top 25 programs by average season-ending Cooper Elo." seasons={seasons}>
       <HistoryCards
         key={range.join("-")}
         seasons={seasons}
         initialRange={range}
         initialRankings={rankings}
       />
-      <footer className="mt-6 text-sm text-muted-foreground">
-        Historical ratings from{" "}
-        <a className="font-medium underline underline-offset-4" href="https://www.natesilver.net/p/cooper-mens-ncaa-basketball-power-ratings">
-          Silver Bulletin’s COOPER archive
-        </a>.
-      </footer>
-    </div>
+    </HistoryPage>
   );
 }
