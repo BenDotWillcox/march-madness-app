@@ -125,6 +125,8 @@
   .court-wordmark {
     display: inline-flex;
     align-items: center;
+    cursor: pointer;
+    white-space: nowrap;
     gap: .65rem;
     font-family: var(--font-court-display), var(--font-geist-sans), sans-serif;
     font-weight: 700;
@@ -132,6 +134,32 @@
     line-height: 1;
     letter-spacing: -.025em;
   }
+
+  .court-wordmark:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+  .court-wordmark > svg { color: var(--primary); }
+  .court-wordmark[data-state="open"] > svg { transform: rotate(180deg); }
+  .court-section-menu {
+    z-index: 50;
+    min-width: max(12rem, var(--radix-dropdown-menu-trigger-width));
+    padding: .3rem;
+    color: var(--foreground);
+    background: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: .65rem;
+    box-shadow: 0 6px 24px #40331c24;
+  }
+  .court-section-menu a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: .7rem .8rem;
+    font-size: .92rem;
+    font-weight: 600;
+    border-radius: .4rem;
+  }
+  .court-section-menu a[aria-current] { color: var(--primary); }
+  .court-section-menu a[data-highlighted] { outline: none; background: var(--muted); }
 
   .court-brand-mark {
     display: grid;
@@ -247,6 +275,11 @@
     .court-nav svg { display: none; }
     .court-masthead { min-height: 0; padding-block: 2rem 1.25rem; align-items: center; }
     .directory-toolbar { padding: .8rem; }
+  }
+
+  @media (max-width: 360px) {
+    .court-nav a { padding-inline: .35rem; }
+    .court-wordmark { font-size: 1.15rem; }
   }
 
   :root {
