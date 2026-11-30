@@ -1,15 +1,22 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { normalizeHistoryRange } from "@/lib/cooper-history/range";
 import styles from "./history-cards.module.css";
 
 interface SeasonRangeControlProps {
   seasons: number[];
   range: [number, number];
-  onChange: (from: number, to: number) => void;
+  onChange: (from: number, to: number, commit: boolean) => void;
+  onCommit: () => void;
 }
 
-export function SeasonRangeControl({ seasons, range, onChange }: SeasonRangeControlProps) {
+export function SeasonRangeControl({ seasons, range, onChange, onCommit }: SeasonRangeControlProps) {
   const id = useId();
+  const dragging = useRef(false);
+  function finishDrag() {
+    if (!dragging.current) return;
+    dragging.current = false;
+    onCommit();
+  }
   const [from, to] = range;
   const count = seasons.indexOf(to) - seasons.indexOf(from) + 1;
 
@@ -24,9 +31,9 @@ export function SeasonRangeControl({ seasons, range, onChange }: SeasonRangeCont
         const isStart = index === 0;
         const current = range[index];
         const inputId = `${id}-${label}`;
-        function update(year: number) {
+        function update(year: number, commit = true) {
           const next = isStart ? Math.min(year, to) : Math.max(year, from);
-          onChange(isStart ? next : from, isStart ? to : next);
+          onChange(isStart ? next : from, isStart ? to : next, commit);
           return next;
         }
 
@@ -67,7 +74,15 @@ export function SeasonRangeControl({ seasons, range, onChange }: SeasonRangeCont
               min={0}
               max={seasons.length - 1}
               value={seasons.indexOf(current)}
-              onChange={(event) => update(seasons[event.currentTarget.valueAsNumber])}
+              onPointerDown={(event) => {
+                dragging.current = true;
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onPointerUp={finishDrag}
+              onPointerCancel={finishDrag}
+              onLostPointerCapture={finishDrag}
+              onBlur={finishDrag}
+              onChange={(event) => update(seasons[event.currentTarget.valueAsNumber], !dragging.current)}
             />
           </div>
         );
