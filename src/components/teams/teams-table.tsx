@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "./directory-table.css";
+import { useMobileLayout } from "@/components/ui/use-mobile-layout";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -83,18 +84,34 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
   },
 ];
 
-const columns = groups.flatMap((group) =>
-  group.columns.map((column, index) => ({
+const directoryViews = [
+  ["profile", "Profile"], ["predictive", "Predictive"], ["resume", "Résumé"], ["quad", "Quads"], ["all", "All columns"],
+] as const;
+
+function directoryColumns(visibleGroups: typeof groups) {
+  return visibleGroups.flatMap(group => group.columns.map((column, index) => ({
     ...column,
     group: group.id,
     startsGroup: index === 0 && group.id !== "profile",
-  })),
-);
+  })));
+}
 
 export function TeamsTable({ teams }: { teams: Team[] }) {
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
+  const mobile = useMobileLayout();
+  const [mobileGroup, setMobileGroup] = useState("profile");
+  const groupId = mobile ? mobileGroup : "all";
+  const visibleGroups = useMemo(() => {
+    if (groupId === "all") return groups;
+    return groups.flatMap(group => {
+      if (group.id === groupId) return [group];
+      if (group.id === "profile") return [{ ...group, label: "Team", columns: group.columns.slice(0, 1) }];
+      return [];
+    });
+  }, [groupId]);
+  const columns = useMemo(() => directoryColumns(visibleGroups), [visibleGroups]);
   const [sortKey, setSortKey] = useState<SortKey>("net");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
@@ -118,6 +135,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
       maxCollapse = Math.max(0, profile.offsetWidth - team.offsetWidth);
       sync();
     };
+    viewport.scrollLeft = 0;
     const observer = new ResizeObserver(measure);
     observer.observe(profile);
     observer.observe(team);
@@ -127,7 +145,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
       observer.disconnect();
       viewport.removeEventListener("scroll", sync);
     };
-  }, []);
+  }, [groupId]);
 
   function handleSort(nextKey: SortKey) {
     if (sortKey === nextKey) {
@@ -227,10 +245,17 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
             className="h-10 bg-white pl-10"
           />
         </label>
+        <label className="directory-metric-group">
+          Metric group
+          <select value={mobileGroup} onChange={event => setMobileGroup(event.target.value)}>
+            {directoryViews.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
         <p className="directory-count" aria-live="polite"><strong>{filteredTeams.length}</strong>{query.trim() ? ` of ${teams.length}` : ""} teams</p>
       </div>
 
       <Table
+        data-view={groupId}
         className="directory-table"
         aria-label="Team rankings and records"
         containerProps={{
@@ -241,14 +266,14 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
           tabIndex: 0,
         }}
       >
-        {groups.map((group) => (
+        {visibleGroups.map((group) => (
           <colgroup key={group.id}>
             {group.columns.map((column) => <col key={column.label} style={{ width: column.width }} />)}
           </colgroup>
         ))}
         <TableHeader>
           <TableRow className="directory-groups">
-            {groups.map((group) => (
+            {visibleGroups.map((group) => (
               <TableHead scope="colgroup" colSpan={group.columns.length} data-group={group.id} key={group.id}>
                 <span>{group.label}</span>
               </TableHead>

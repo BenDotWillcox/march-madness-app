@@ -138,3 +138,16 @@
   .table tbody th button { font-size: .72rem; }
   .table tbody td { padding-inline: .3rem; }
 }
+
+.board { scroll-margin-top: 1rem; }
+.minimum select, .viewCourt {
+  min-height: 2.5rem; border: 1px solid #b7bfac; border-radius: .35rem; padding: .35rem .5rem;
+  color: #244632; background: var(--card); font-size: .8rem;
+}
+.viewCourt { justify-self: start; padding-inline: .75rem; font-weight: 650; cursor: pointer; }
+@media (width < 48rem) {
+  .table[data-summary] { min-width: 100%; }
+  .table[data-summary] th:first-child { width: 49%; }
+  .table[data-summary] tbody td:nth-child(3) { font-weight: 700; }
+  .pager button, .pager select { min-width: 2.45rem; min-height: 2.45rem; }
+}

@@ -21,3 +21,6 @@
   .table tbody :is(th, td) { padding: .35rem .5rem; }
   .player { display: flex; align-items: baseline; flex-wrap: wrap; gap: .125rem .625rem; }
 }
+
+.group { display: flex; align-items: center; gap: .65rem; padding-block: .55rem; font-size: .8rem; font-weight: 600; }
+.group select { min-height: 2.5rem; border: 1px solid #b8baa9; border-radius: .35rem; background: var(--card); padding: .3rem .55rem; }

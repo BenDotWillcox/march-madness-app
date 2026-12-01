@@ -294,6 +294,9 @@
   }
 
   @media (max-width: 360px) {
+    .court-header-inner { width: calc(100% - 1rem); flex-wrap: wrap; }
+    .court-header-inner > .court-nav { margin-inline-start: auto; }
+    .court-wordmark .court-brand-mark { display: none; }
     .court-nav a { padding-inline: .35rem; }
     .court-wordmark { font-size: 1.15rem; }
   }

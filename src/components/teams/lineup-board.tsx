@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
-import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { assignCourtPositions, type CourtPlayer } from "@/lib/scouting/court-positions";
 import type { ScoutingLineup } from "@/lib/scouting/team-scouting";
 import { teamColorInk } from "@/lib/team-color";
 import styles from "./lineup-board.module.css";
+import { useMobileLayout } from "@/components/ui/use-mobile-layout";
 
 export type CourtTeam = { teamId: string; teamName: string; color?: string | null; lineup: ScoutingLineup };
 type Point = { x: number; y: number };
@@ -46,14 +47,16 @@ function CourtLines() {
   );
 }
 
-export function LineupCourt({ teams }: { teams: CourtTeam[] }) {
+type CourtProps = { teams: CourtTeam[]; courtRef: RefObject<HTMLElement | null> };
+
+export function LineupCourt({ teams, courtRef }: CourtProps) {
   // A substitution or team change starts a fresh arrangement. Sorting the
   // lineup table and revalidating the same five keep the user's placements.
   const identity = teams.map(team => team.teamId + "/" + team.lineup.id).join("|");
-  return <Court key={identity} teams={teams} />;
+  return <Court key={identity} teams={teams} courtRef={courtRef} />;
 }
 
-function Court({ teams }: { teams: CourtTeam[] }) {
+function Court({ teams, courtRef }: CourtProps) {
   const floor = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const [moved, setMoved] = useState<Record<string, Point>>({});
@@ -119,7 +122,7 @@ function Court({ teams }: { teams: CourtTeam[] }) {
   }
 
   return (
-    <section className={styles.board} aria-label="Lineup court">
+    <section ref={courtRef} tabIndex={-1} className={styles.board} aria-label="Lineup court">
       <header className={styles.courtHeader}>
         <div className={styles.teamKeys}>
           {placements.map((team, side) => (
@@ -196,16 +199,24 @@ const columns: ColumnDefinition[] = [
   { key: "pace", label: "Pace", title: "Possessions per 40 minutes" },
   { key: "threePct", label: "3P%", title: "Three-point percentage" },
 ];
+const mobileColumns = ["names", "possessions", "netRating", "minutes"] as const;
 const pageSize = 5;
 
 type TableProps = {
+  onViewCourt: () => void;
   units: ScoutingLineup[]; selectedId: string | null; onSelect: (id: string) => void; teamName?: string;
   minimumPossessions: number | ""; onMinimumChange: (value: number | "") => void;
 };
 
-export function LineupTable({ units, selectedId, onSelect, teamName, minimumPossessions, onMinimumChange }: TableProps) {
+export function LineupTable({ units, selectedId, onSelect, teamName, minimumPossessions, onMinimumChange, onViewCourt }: TableProps) {
   const [sort, setSort] = useState<{ key: Column; ascending: boolean }>({ key: "minutes", ascending: false });
   const [requestedPage, setPage] = useState(1);
+  const mobile = useMobileLayout();
+  const [allStats, setAllStats] = useState(false);
+  const summary = mobile && !allStats;
+  const visibleColumns = summary
+    ? mobileColumns.map(key => columns.find(column => column.key === key)!)
+    : columns;
   const cutoff = minimumPossessions || 0;
   const sorted = useMemo(() => units.filter(unit => (unit.possessions ?? 0) >= cutoff).sort((a, b) => {
     const direction = sort.ascending ? 1 : -1;
@@ -234,6 +245,11 @@ export function LineupTable({ units, selectedId, onSelect, teamName, minimumPoss
     <section className={styles.tablePanel} aria-label={name}>
       <header className={styles.tableControls}>
         <div><h4>{name}</h4><p>Select a lineup to place its five players on the court.</p></div>
+        {mobile && <label className={styles.minimum}>Lineup stats
+          <select value={allStats ? "all" : "summary"} onChange={event => setAllStats(event.target.value === "all")}>
+            <option value="summary">Summary</option><option value="all">All columns</option>
+          </select>
+        </label>}
         <label className={styles.minimum}>
           Minimum possessions
           <input type="number" inputMode="numeric" min="0" step="1" placeholder="0"
@@ -242,8 +258,8 @@ export function LineupTable({ units, selectedId, onSelect, teamName, minimumPoss
         </label>
       </header>
       <div className={styles.scroll} role="region" aria-label={name + " statistics"} tabIndex={0}>
-        <table className={styles.table}>
-          <thead><tr>{columns.map(column => (
+        <table className={styles.table} data-summary={summary || undefined}>
+          <thead><tr>{visibleColumns.map(column => (
             <th key={column.key} scope="col" aria-sort={sort.key === column.key ? (sort.ascending ? "ascending" : "descending") : undefined}>
               <button type="button" onClick={() => sortBy(column.key)} title={column.title}>
                 {column.label}<span className={styles.arrow}>{sort.key === column.key && (sort.ascending
@@ -251,7 +267,7 @@ export function LineupTable({ units, selectedId, onSelect, teamName, minimumPoss
               </button>
             </th>
           ))}</tr></thead>
-          <tbody>{sorted.length === 0 && <tr><td colSpan={columns.length} className={styles.emptyResults}>
+          <tbody>{sorted.length === 0 && <tr><td colSpan={visibleColumns.length} className={styles.emptyResults}>
             No lineups with at least {cutoff} offensive possessions.{" "}
             <button type="button" onClick={() => changeMinimum(0)}>Clear filter</button>
           </td></tr>}{sorted.slice(first, first + pageSize).map(unit => (
@@ -259,13 +275,16 @@ export function LineupTable({ units, selectedId, onSelect, teamName, minimumPoss
               <th scope="row"><button type="button" aria-pressed={unit.id === selectedId} title="Show lineup on court">
                 {unit.names.join(" · ")}
               </button></th>
-              <td>{value(unit.minutes)}</td><td>{value(unit.possessions, 0)}</td><td>{value(unit.plusMinus, 0, true)}</td>
-              <td>{value(unit.offensiveRating)}</td><td>{value(unit.defensiveRating)}</td><td>{value(unit.netRating, 1, true)}</td>
-              <td>{value(unit.pace)}</td><td>{value(unit.threePct)}</td>
+              {visibleColumns.map(({ key }) => key !== "names" && <td key={key}>
+                {value(unit[key], key === "plusMinus" || key === "possessions" ? 0 : 1, key === "netRating" || key === "plusMinus")}
+              </td>)}
             </tr>
           ))}</tbody>
         </table>
       </div>
+      {mobile && selectedId && <button type="button" className={styles.viewCourt} onClick={onViewCourt}>
+        View selected lineup on court
+      </button>}
       <div className={styles.pagination}>
         <span aria-live="polite">{sorted.length ? `${first + 1}–${Math.min(sorted.length, first + pageSize)} of ` : ""}
           {sorted.length} {cutoff > 0 ? "qualifying " : ""}{sorted.length === 1 ? "lineup" : "lineups"}</span>

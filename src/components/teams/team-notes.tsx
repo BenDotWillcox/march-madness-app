@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useId, useOptimistic, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { MessageSquarePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ type TeamNotesProps = {
   initialNotes: TeamNote[];
   editable?: boolean;
   allowQuickComment?: boolean;
+  quickCommentTarget?: HTMLElement | null;
   onNoteAdded?: (note: TeamNote) => void;
   notesListClassName?: string;
   className?: string;
@@ -27,6 +29,7 @@ export function TeamNotes({
   initialNotes,
   editable = true,
   allowQuickComment = false,
+  quickCommentTarget,
   onNoteAdded,
   notesListClassName = "space-y-3",
   className,
@@ -258,45 +261,49 @@ export function TeamNotes({
     );
   }
 
+  const placeAtTop = !editable && allowQuickComment && quickCommentTarget;
+  const trigger = allowQuickComment && !editable && (
+    <Button ref={commentButton} type="button" variant="outline" size="sm" className={placeAtTop ? "h-10" : undefined}
+      aria-expanded={composing} aria-controls={composing ? composerId : undefined} onClick={toggleComposer} disabled={loading}>
+      {!composing && <MessageSquarePlus aria-hidden="true" />}
+      {composing ? "Cancel" : "Add comment"}
+    </Button>
+  );
+  const form = (editable || (allowQuickComment && composing)) && (
+    <form id={composerId} aria-label="New comment" className="col-span-full space-y-2" onSubmit={addNote}>
+      <Input
+        value={author}
+        onChange={(event) => setAuthor(event.target.value)}
+        placeholder="Author"
+        aria-label="Author"
+        autoFocus={!editable}
+        required
+        disabled={loading}
+      />
+      <Textarea
+        value={content}
+        onChange={(event) => setContent(event.target.value)}
+        placeholder="Write a comment…"
+        aria-label="Comment"
+        required
+        disabled={loading}
+      />
+      <Button type="submit" disabled={loading}>
+        Post comment
+      </Button>
+    </form>
+  );
+  const feedback = status ? <p role="status" className="col-span-full text-sm text-muted-foreground">{status}</p> : null;
+
   return (
     <div className={cn("space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-bold tracking-tight">Notes · {season - 1}–{String(season).slice(-2)}</h3>
-        {allowQuickComment && !editable && (
-          <Button ref={commentButton} type="button" variant="outline" size="sm"
-            aria-expanded={composing} aria-controls={composing ? composerId : undefined} onClick={toggleComposer} disabled={loading}>
-            {!composing && <MessageSquarePlus aria-hidden="true" />}
-            {composing ? "Cancel" : "Add comment"}
-          </Button>
-        )}
+        {!placeAtTop && trigger}
       </div>
-
-      {editable || (allowQuickComment && composing) ? (
-        <form id={composerId} aria-label="New comment" className="space-y-2" onSubmit={addNote}>
-          <Input
-            value={author}
-            onChange={(event) => setAuthor(event.target.value)}
-            placeholder="Author"
-            aria-label="Author"
-            autoFocus={!editable}
-            required
-            disabled={loading}
-          />
-          <Textarea
-            value={content}
-            onChange={(event) => setContent(event.target.value)}
-            placeholder="Write a comment…"
-            aria-label="Comment"
-            required
-            disabled={loading}
-          />
-          <Button type="submit" disabled={loading}>
-            Post comment
-          </Button>
-        </form>
-      ) : null}
-
-      {status ? <p role="status" className="text-sm text-muted-foreground">{status}</p> : null}
+      {placeAtTop
+        ? createPortal(<>{trigger}{form}{feedback}</>, placeAtTop)
+        : <>{form}{feedback}</>}
 
       <Separator />
 

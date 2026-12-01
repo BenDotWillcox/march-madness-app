@@ -214,3 +214,27 @@
   .directory-panel, .directory-scroll { overflow: visible; max-height: none; }
   .directory-table thead, .directory-table [data-team-column] { position: static; }
 }
+
+.directory-metric-group { display: none; }
+@media (width < 48rem) {
+  .directory-masthead { gap: .4rem; padding-block: .8rem; }
+  .directory-masthead .court-title { font-size: clamp(2.1rem, 8.5vw, 3rem); margin-bottom: 0; }
+  .directory-masthead .court-action { padding-inline: .65rem; }
+  .directory-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; align-items: center; }
+  .directory-search { grid-column: 1 / -1; max-width: none; }
+  .directory-count { text-align: right; }
+  .directory-metric-group {
+    display: flex; gap: .45rem; align-items: center;
+    font-size: .8rem; font-weight: 600; color: #344c3b;
+  }
+  .directory-metric-group select {
+    min-height: 2.5rem; min-width: 0; max-width: 100%; padding: .3rem .55rem; border: 1px solid #b8baa9;
+    border-radius: .35rem; background: var(--card); color: var(--foreground);
+  }
+  .directory-table:not([data-view="all"]) { min-width: 100%; }
+  .directory-table[data-view="predictive"] { min-width: 33rem; }
+  .directory-table[data-view="quad"] { min-width: 19rem; }
+  .directory-table[data-view="profile"] col { width: auto !important; }
+  .directory-table[data-view="profile"] col:first-child { width: 40% !important; }
+  .directory-table[data-view="profile"] col:last-child { width: 23% !important; }
+}

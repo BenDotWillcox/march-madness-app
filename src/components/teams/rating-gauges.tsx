@@ -28,12 +28,15 @@ import {
   RadialBarChart,
 } from "recharts";
 
+export type RatingsSection = "ratings" | (typeof radarMetricGroups)[number]["key"];
+
 type RatingGaugesProps = {
   team: Team;
   teams: Team[];
   opponent?: Team | null;
   season?: number;
   className?: string;
+  section?: RatingsSection;
 };
 
 function formatRatingValue(value: number | null | undefined) {
@@ -44,7 +47,7 @@ function formatRatingValue(value: number | null | undefined) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-export function RatingGauges({ team, teams, opponent = null, season, className }: RatingGaugesProps) {
+export function RatingGauges({ team, teams, opponent = null, season, className, section }: RatingGaugesProps) {
   const imported = usesImportedRatings(season);
   const ratings = gaugeValues(team, imported);
   const opponentRatings = opponent ? gaugeValues(opponent, imported) : null;
@@ -55,6 +58,7 @@ export function RatingGauges({ team, teams, opponent = null, season, className }
 
   return (
     <div className={cn("w-full rounded-lg border bg-card p-3", className)}>
+      {(!section || section === "ratings") && <>
       <p className="mb-2 text-sm font-semibold">{imported ? "Archived ratings" : "CBBD ratings and pace"}</p>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {ratingGaugeMetrics.map((metric) => {
@@ -143,8 +147,9 @@ export function RatingGauges({ team, teams, opponent = null, season, className }
         })}
       </div>
 
-      <div className="mt-3 grid gap-2.5 md:grid-cols-3">
-        {radarMetricGroups.map((group) => {
+      </>}
+      {section !== "ratings" && <div className={section ? "grid" : "mt-3 grid gap-2.5 md:grid-cols-3"}>
+        {radarMetricGroups.filter(group => !section || group.key === section).map((group) => {
           const radarData = group.metrics.map((metric) => {
             const rawValue = team.predictiveMetrics[metric.key];
             const normalized = normalizeRadarToPercent(
@@ -221,7 +226,7 @@ export function RatingGauges({ team, teams, opponent = null, season, className }
             </div>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }

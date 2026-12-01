@@ -19,6 +19,7 @@ import {
 } from "@/lib/metrics/rating-normalization";
 import type { Team } from "@/lib/schema/team";
 import { teamColorInk } from "@/lib/team-color";
+import { useMobileLayout } from "@/components/ui/use-mobile-layout";
 import styles from "./compare-desktop.module.css";
 
 type DirectCompareRadarProps = {
@@ -75,7 +76,10 @@ function formatNormalized(value: number) {
 }
 
 export function DirectCompareRadar({ teams, teamA, teamB }: DirectCompareRadarProps) {
+  const phone = useMobileLayout();
   const [mode, setMode] = useState<CompareMode>("like-for-like");
+  const [family, setFamily] = useState<string>("shooting");
+  const [attackingSide, setAttackingSide] = useState<"a" | "b">("a");
   const radarBounds = useMemo(() => createRadarBounds(teams), [teams]);
   const teamAColor = teamColorInk(teamA.teamColor);
   const teamBColor = teamColorInk(teamB.teamColor);
@@ -178,11 +182,21 @@ export function DirectCompareRadar({ teams, teamA, teamB }: DirectCompareRadarPr
   }, [metricMetaByKey, radarBounds, teamA, teamB]);
 
   const chartData = mode === "counterpart" ? counterpartData : likeForLikeData;
+  const counterpart = mode === "counterpart";
+  const families = radarMetricGroups.filter(group => !counterpart || group.key !== "defense");
+  const selectedFamily = families.find(group => group.key === family) ?? families[0];
+  const familyKeys = new Set<RadarMetricKey>(selectedFamily.metrics.map(metric => metric.key));
+  const mobileRows = counterpart
+    ? counterpartData.filter((row, index) => {
+        const attackingA = index < counterpartPairs.length;
+        return attackingA === (attackingSide === "a") && familyKeys.has(attackingA ? row.teamAKey : row.teamBKey);
+      })
+    : likeForLikeData.filter(row => familyKeys.has(row.teamAKey));
 
   return (
     <section data-court-surface aria-label="Direct team radar comparison" className={`min-w-0 space-y-4 rounded-lg border bg-card p-3 sm:p-5 ${styles.direct}`}>
       <header className="space-y-3">
-        <h2 className="text-xl font-semibold tracking-tight">Team radar comparison</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{phone ? "Direct comparison" : "Team radar comparison"}</h2>
         <div className="space-y-2">
           <div role="group" aria-label="Radar chart mode" className="inline-flex max-w-full flex-wrap gap-1 rounded-md border p-1">
             <Button
@@ -204,16 +218,44 @@ export function DirectCompareRadar({ teams, teamA, teamB }: DirectCompareRadarPr
               Offense vs Opponent Defense
             </Button>
           </div>
-          <p className={`${styles.modeDescription} text-xs text-muted-foreground`}>
+          {!phone && <p className={`${styles.modeDescription} text-xs text-muted-foreground`}>
             <span aria-hidden={mode !== "like-for-like"}>Both teams are plotted against identical metric axes.</span>
             <span aria-hidden={mode !== "counterpart"}>
               Each axis matches {teamA.name}’s offense against {teamB.name}’s defense or the reverse.
             </span>
-          </p>
+          </p>}
         </div>
       </header>
 
-      <div className="space-y-4 rounded-md border p-3">
+      {phone ? <div className="space-y-2">
+        <div className={styles.directControls}>
+          <select className={styles.familySelect} aria-label="Metric family" value={selectedFamily.key}
+            onChange={event => setFamily(event.target.value)}>
+            {families.map(group => <option key={group.key} value={group.key}>{group.label}</option>)}
+          </select>
+          {counterpart && <select className={styles.familySelect} aria-label="Team on offense" value={attackingSide}
+            onChange={event => setAttackingSide(event.target.value === "a" ? "a" : "b")}>
+            <option value="a">{teamA.name} offense</option>
+            <option value="b">{teamB.name} offense</option>
+          </select>}
+        </div>
+        <table className={styles.directTable} aria-label={`${selectedFamily.label} comparison`}>
+          <thead><tr><th scope="col">Metric</th>
+            <th scope="col">{teamA.name}{counterpart && <small className="block">{attackingSide === "a" ? "Offense" : "Defense"}</small>}</th>
+            <th scope="col">{teamB.name}{counterpart && <small className="block">{attackingSide === "b" ? "Offense" : "Defense"}</small>}</th>
+          </tr></thead>
+          <tbody>{mobileRows.map(row => <tr key={row.axis}>
+            <th scope="row">{counterpart ? row.axis.replace(" vs ", " / ") : row.axis}</th>
+            {([[row.teamARaw, row.teamAScore, teamAColor], [row.teamBRaw, row.teamBScore, teamBColor]] as const)
+              .map(([raw, score, color], index) => <td key={index}>
+                {formatRaw(raw)}
+                {raw != null && <span className={styles.valueBar} role="img" aria-label={`League scale: ${Math.round(score)} of 100`}>
+                  <i style={{ width: `${score}%`, backgroundColor: color }} />
+                </span>}
+              </td>)}
+          </tr>)}</tbody>
+        </table>
+      </div> : <div className="space-y-4 rounded-md border p-3">
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="inline-flex items-center gap-2 rounded-md border px-2 py-1">
             <span className="w-6 border-t-[3px]" style={{ borderColor: teamAColor }} aria-hidden="true" />
@@ -278,10 +320,11 @@ export function DirectCompareRadar({ teams, teamA, teamB }: DirectCompareRadarPr
             </RadarChart>
           </ResponsiveContainer>
         </div>
-      </div>
+      </div>}
 
       <p className="text-xs text-muted-foreground">
-        A score of 100 marks the strongest value for each metric across the teams in this season.
+        {phone ? "Bars show each value on the season’s league scale. A full bar is the strongest value."
+          : "A score of 100 marks the strongest value for each metric across the teams in this season."}
       </p>
     </section>
   );

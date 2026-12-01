@@ -271,3 +271,83 @@
 
 @media (max-width: 335px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .faces { transition: none; } }
+
+.filterToggle, .rankColumns, .rankRow { display: none; }
+
+@media (max-width: 47.999rem) {
+  .page :global(.court-masthead) { min-height: 0; padding-block: 1rem; }
+  .page :global(.court-title) { margin-block: .3rem; font-size: clamp(2rem, 8vw, 2.75rem); }
+  .page :global(.court-deck) { font-size: .87rem; }
+  .filterToggle {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .45rem .7rem;
+    border: 1px solid #b7bfaf;
+    border-radius: .55rem;
+    color: #16483a;
+    background: #fffaf1;
+    text-align: left;
+    cursor: pointer;
+  }
+  .filterToggle:focus-visible, .rankRow summary:focus-visible { outline: 2px solid #367454; outline-offset: -3px; }
+  .filterToggle strong { font-size: .85rem; }
+  .filterToggle span { text-align: right; font-size: .78rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .filterToggle[aria-expanded="true"] svg, .rankRow[open] summary > svg { transform: rotate(180deg); }
+  .filterBody[data-open="false"] { display: none; }
+  .filterBody[data-open="true"] { margin-top: .45rem; }
+  .controls { padding: .6rem .75rem; gap: .5rem 1rem; }
+  .rangeSummary h2 { font-size: 1rem; }
+  .rangeSummary p { margin: 0; font-size: .75rem; }
+  .yearControl { gap: 0; }
+  .yearRow { align-items: center; flex-direction: row; flex-wrap: wrap; gap: .15rem .35rem; }
+  .yearRow label { font-size: .75rem; }
+  .yearRow input { width: 4.4rem; padding: .15rem .25rem; font-size: 1rem; }
+  .resultsHeader { margin: .85rem 0 .4rem; gap: .1rem .6rem; }
+  .resultsHeader h2 { font-size: 1.3rem; }
+  .resultsHeader p { font-size: .76rem; }
+  .rankColumns, .rankRow summary {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) 4.3rem .9rem;
+    align-items: center;
+    gap: .4rem;
+    padding-inline: .6rem;
+  }
+  .rankColumns {
+    padding-block: .35rem;
+    border: 1px solid #bcc8b8;
+    border-radius: .55rem .55rem 0 0;
+    color: #264f3d;
+    background: #e5ebdf;
+    font-size: .72rem;
+    font-weight: 650;
+  }
+  .rankColumns span:nth-child(3), .rankRow summary > strong { text-align: right; }
+  .grid {
+    display: block;
+    border: 1px solid #c6beaa;
+    border-top: 0;
+    border-radius: 0 0 .55rem .55rem;
+    background: #fffdf7;
+  }
+  .grid li + li { border-top: 1px solid #dad8ca; }
+  .grid .card { display: none; }
+  .rankRow { display: block; }
+  .rankRow summary {
+    min-height: 2.75rem;
+    color: #243e31;
+    list-style: none;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .rankRow summary::-webkit-details-marker { display: none; }
+  .rowRank { color: #596155; }
+  .rowTeam { display: flex; align-items: center; gap: .4rem; font-weight: 600; overflow-wrap: anywhere; }
+  .rowTeam img { width: 1.45rem; height: 1.45rem; object-fit: contain; flex-shrink: 0; }
+  .rowCalculation { padding: .1rem .8rem .55rem; color: #40534a; font-size: .8rem; }
+  .rowCalculation p + p { margin-top: .15rem; }
+}

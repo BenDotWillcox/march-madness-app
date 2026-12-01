@@ -140,7 +140,7 @@ export function Scoreboard({ teams }: { teams: BoardTeam[] }) {
       )}
       {notice && !room && <p className={styles.notice} role="status">{notice}</p>}
       <div className={styles.display}>
-        {visible.length > 0 ? <PickGrid picks={visible} teams={teams} views={showingSample ? sampleViews : {}} /> : (
+        {visible.length > 0 ? <PickGrid picks={visible} teams={teams} views={showingSample ? sampleViews : {}} room={room} /> : (
           <div className={styles.empty}>
             {picks !== null && (
               <>

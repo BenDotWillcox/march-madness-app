@@ -50,23 +50,24 @@ export default async function TeamPage({ params, searchParams }: TeamPageProps) 
 
   return (
     <div className="court-layout">
-      <div className="court-masthead" data-court-surface>
+      <div className="court-masthead max-md:!py-4" data-court-surface>
         <div>
           <p className="court-kicker">{season - 1}–{String(season).slice(-2)} {archived ? "Division I archive" : "season"} <span>/</span> Team sheet</p>
-          <h1 className="court-title">
-            <TeamNameWithLogo teamName={team.name} logoSize={34} className="[&>img]:hidden lg:[&>img]:block" />
+          <h1 className="court-title max-md:!text-[2.65rem]" aria-label={team.name}>
+            <TeamNameWithLogo teamName={team.name} logoSize={34} className="max-md:[&>img]:block md:[&>img]:hidden lg:[&>img]:block" />
           </h1>
-          <p className="court-deck lg:hidden">{team.conference}</p>
+          <p className="court-deck hidden md:block lg:hidden">{team.conference}</p>
         </div>
 
         {otherTeam ? (
-          <Button asChild className="court-action">
+          <Button asChild className="court-action max-md:hidden">
             <Link href={{ pathname: "/compare", query: { teamA: team.id, teamB: otherTeam.id, season } }}>Compare Matchup</Link>
           </Button>
         ) : null}
       </div>
 
       <TeamSheetEditor
+        canCompare={Boolean(otherTeam)}
         team={team}
         season={season}
         notes={notes}

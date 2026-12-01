@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useMobileLayout } from "@/components/ui/use-mobile-layout";
 import { PencilIcon } from "lucide-react";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { TeamNotes } from "@/components/teams/team-notes";
@@ -28,6 +30,7 @@ import { currentBasketballSeason, teamForSeason, usesImportedRatings } from "@/l
 import type { BracketState } from "@/lib/schema/bracket";
 
 type TeamSheetEditorProps = {
+  canCompare: boolean;
   team: Team;
   season: number;
   notes: TeamNote[];
@@ -86,8 +89,12 @@ function displayValue(value: number | null | undefined) {
   return value ?? "-";
 }
 
-export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, scouting, league, scoringMedians }: TeamSheetEditorProps) {
+export function TeamSheetEditor({
+  canCompare, team, season, notes, allTeams, bracketState, scouting, league, scoringMedians,
+}: TeamSheetEditorProps) {
   const router = useRouter();
+  const mobile = useMobileLayout();
+  const [commentSlot, setCommentSlot] = useState<HTMLDivElement | null>(null);
   const displayTeam = teamForSeason(team, season);
   const archivedRatings = usesImportedRatings(season);
   const snapshot = team.cbbdStats?.season === season ? team.cbbdStats : undefined;
@@ -269,7 +276,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
 
   return (
     <div
-      className="space-y-6 rounded-lg border border-t-4 bg-card p-4 shadow-sm sm:p-6 lg:space-y-3 lg:p-3"
+      className="space-y-4 rounded-lg border border-t-4 bg-card p-3 md:space-y-6 md:p-4 shadow-sm sm:p-6 lg:space-y-3 lg:p-3"
       style={{ borderTopColor: accentColor }}
     >
       <div className="space-y-3">
@@ -277,7 +284,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
           <div className="min-w-0 flex-1 space-y-3 lg:space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             {seed.trim() ? <Badge variant="secondary">Seed {seed.trim()}</Badge> : null}
-            <h2 className="text-4xl font-bold tracking-tight md:text-5xl lg:hidden">
+            <h2 className="hidden text-4xl font-bold tracking-tight md:block md:text-5xl lg:hidden">
               <TeamNameWithLogo teamName={team.name} logoSize={42} />
             </h2>
             <p className="text-lg font-medium text-muted-foreground md:text-xl lg:text-base">
@@ -407,12 +414,19 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
         </div>
       </div>
 
+      <div className="grid grid-cols-2 items-start gap-2 empty:hidden md:hidden">
+        {canCompare && <Button asChild size="sm" variant="outline" className="h-10">
+          <Link href={{ pathname: "/compare", query: { teamA: team.id, pickOpponent: 1, season } }}>Compare matchup</Link>
+        </Button>}
+        <div ref={setCommentSlot} className="contents" />
+      </div>
+
       <ScoutingTabs key={`${team.id}-${season}`} data={scouting} team={team} league={league} scoringMedians={scoringMedians}
         season={season} activeSeason={season === currentBasketballSeason()}>
         <RatingGauges team={displayTeam} teams={allTeams} season={season} />
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="rounded-md border p-3 lg:col-span-5">
+        <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-12">
+          <div className="col-span-2 rounded-md border p-3 sm:col-span-1 lg:col-span-5">
             <p className="text-center text-sm font-semibold">Predictive</p>
             <div className={`mt-2 grid gap-2 ${archivedRatings ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}>
               <div className="space-y-1 text-center">
@@ -442,7 +456,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
             </div>
           </div>
 
-          <div className="rounded-md border p-3 lg:col-span-3">
+          <div className="col-span-2 rounded-md border p-3 sm:col-span-1 lg:col-span-3">
             <p className="text-center text-sm font-semibold">Resume</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <div className="space-y-1 text-center">
@@ -490,7 +504,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
 
       <div className="space-y-3">
         <h3 className="text-lg font-semibold">Quad Records</h3>
-        <div className="grid gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
           <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">Q1</p>
             {editing ? (
@@ -579,7 +593,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
         </div>
       ) : null}
 
-      <TeamNotes key={team.id} teamId={team.id} initialNotes={notes} editable={editing} allowQuickComment />
+      <TeamNotes key={team.id} teamId={team.id} initialNotes={notes} editable={editing} allowQuickComment quickCommentTarget={mobile ? commentSlot : null} />
     </div>
   );
 }

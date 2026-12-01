@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ChevronDown } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import type { PickView } from "./live-types";
 import type { BoardTeam, CourtsidePick } from "./types";
@@ -49,7 +50,9 @@ function marketLength(text: string) {
   if (text.length > 14) return "medium";
 }
 
-export function PickGrid({ picks, teams, views }: { picks: CourtsidePick[]; teams: BoardTeam[]; views: Record<string, PickView> }) {
+export function PickGrid({ picks, teams, views, room }: { picks: CourtsidePick[]; teams: BoardTeam[]; views: Record<string, PickView>; room: boolean }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const compact = !room && picks.length >= 4;
   const byId = new Map(teams.map((team) => [team.id, team]));
   const rows = rowWidths(picks.length);
   const columns = rows[0] ?? 1;
@@ -59,7 +62,8 @@ export function PickGrid({ picks, teams, views }: { picks: CourtsidePick[]; team
 
   return (
     <ol className={styles.board} aria-label="Courtside picks"
-      data-count={picks.length} style={{ "--rows": rows.length, "--tracks": columns * 2 } as CSSProperties}>
+      data-compact={compact || undefined} data-count={picks.length}
+      style={{ "--rows": rows.length, "--tracks": columns * 2 } as CSSProperties}>
       {picks.map((pick, index) => {
         const left = byId.get(pick.teamA);
         const right = byId.get(pick.teamB);
@@ -69,6 +73,7 @@ export function PickGrid({ picks, teams, views }: { picks: CourtsidePick[]; team
         const liveLine = view?.liveLine || "—";
         return (
           <li className={styles.tile} key={pick.id} data-pick-id={pick.id} data-tone={view?.tone ?? "neutral"}
+            data-expanded={expandedId === pick.id || undefined}
             style={{
               "--start": starts[index],
               "--home": left?.color || "#566358",
@@ -102,6 +107,13 @@ export function PickGrid({ picks, teams, views }: { picks: CourtsidePick[]; team
                 )}
               </div>
             </div>
+            {compact && (
+              <button type="button" className={styles.disclosure} aria-expanded={expandedId === pick.id}
+                aria-label={`${expandedId === pick.id ? "Collapse" : "Expand"} ${left?.name ?? "Unknown team"} vs ${right?.name ?? "Unknown team"}, ${pick.pick}`}
+                onClick={() => setExpandedId(expandedId === pick.id ? null : pick.id)}>
+                <ChevronDown size={17} aria-hidden="true" />
+              </button>
+            )}
           </li>
         );
       })}

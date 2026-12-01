@@ -28,9 +28,9 @@
   .plot :global(.recharts-surface) { pointer-events: all; }
   .plot :global(.recharts-surface) * { pointer-events: none; }
 }
-.dock { min-width: 0; }
 .readout { margin-top: .75rem; padding-top: .8rem; border-top: 1px solid #d9d9c9; }
 .readout h4 { margin: 0 0 .5rem; color: #465949; font-size: .78rem; font-weight: 600; }
+.yearNavigation button { display: none; }
 .readout ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
@@ -47,4 +47,27 @@
 @media (min-width: 1100px) {
   .panel { padding: 1rem; }
   .plot { height: clamp(18rem, 45dvh, 25rem); }
+}
+
+@media (max-width: 47.999rem) {
+  .panel { padding: .75rem; }
+  .header { flex-wrap: wrap; gap: .15rem .6rem; }
+  .header h3 { font-size: 1.4rem; }
+  .guide { margin-block: .25rem .45rem; font-size: .77rem; }
+  .plot { height: clamp(12rem, 33dvh, 17.5rem); }
+  .readout { margin-top: .35rem; padding-top: .35rem; }
+  .yearNavigation { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; align-items: center; margin-bottom: .35rem; }
+  .yearNavigation h4 { margin: 0; text-align: center; font-size: .85rem; }
+  .yearNavigation button {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    color: #16483a;
+    border: 1px solid #bdc7b9;
+    border-radius: .4rem;
+    background: #f4f6ee;
+    cursor: pointer;
+  }
+  .yearNavigation button:disabled { opacity: .4; cursor: default; }
+  .yearNavigation button:focus-visible { outline: 2px solid #367454; outline-offset: 2px; }
 }

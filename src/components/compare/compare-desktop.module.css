@@ -1,5 +1,77 @@
 .toolbar { display: contents; }
 
+@media (width < 48rem), (pointer: coarse) and (height < 32rem) {
+  .pickerDialog[data-slot="dialog-content"] {
+    top: calc(var(--picker-top, 0px) + .5rem + env(safe-area-inset-top));
+    left: .5rem;
+    width: calc(100% - 1rem);
+    max-width: none;
+    height: calc(var(--picker-height, 100dvh) - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: none;
+    translate: none;
+    padding: 1rem;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: .6rem;
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .pickerDialog > [data-slot="dialog-header"] { text-align: left; padding-right: 2.25rem; gap: .25rem; }
+  .pickerDialog > [data-slot="dialog-close"] { width: 2.75rem; height: 2.75rem; top: .25rem; right: .25rem; display: grid; place-items: center; }
+  .pickerBody { display: flex; flex-direction: column; gap: .5rem; min-height: 0; }
+  .pickerBody > * { margin-block: 0; }
+  .pickerBody input { flex: none; font-size: 1rem; }
+  .pickerBody > button { flex: none; align-self: start; }
+  .pickerBody .pickerResults { flex: 1 1 0; min-height: 0; max-height: none; overscroll-behavior-y: contain; }
+}
+
+@media (width < 48rem) {
+  .teamSwitch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
+  .teamSlot {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 2.25rem;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: .55rem;
+    background: var(--card);
+  }
+  .teamSlot button { min-width: 0; min-height: 2.85rem; cursor: pointer; }
+  .teamSlot button:first-child { padding: .25rem; font-size: .8rem; font-weight: 700; line-height: 1.1; }
+  .teamSlot button:first-child > span { justify-content: center; gap: .3rem; overflow-wrap: anywhere; }
+  .teamSlot button:last-child { display: grid; place-items: center; border-left: 1px solid currentColor; }
+  .teamSlot button:last-child svg, .sectionNav svg { width: 1rem; height: 1rem; }
+  .phoneSheet { gap: .5rem; }
+  .phoneSheet .sheet { min-height: 14rem; padding: .65rem; }
+  .phoneSheet .sheet[hidden] { display: none; }
+  .commentBar { display: grid; gap: .4rem; min-height: 2.5rem; }
+  .commentBar > button { justify-self: end; }
+  .phoneSheet .ratings { padding: 0; border: 0; --team-radar-height: clamp(13.5rem, 56vw, 18rem); }
+  .phoneSheet .sheet > :last-child[hidden] { margin: 0; }
+  .phoneSheet .quads > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .sectionControl { display: flex; align-items: center; gap: .5rem; scroll-margin-top: 4rem; }
+  .sectionControl select, .familySelect {
+    min-width: 0; height: 2.75rem; flex: 1 1 auto; padding: .4rem .6rem;
+    border: 1px solid var(--border); border-radius: .45rem; background: var(--card); font-weight: 650;
+  }
+  .sectionControl > span { flex: none; color: var(--muted-foreground); font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .sectionNav { display: flex; justify-content: space-between; gap: .5rem; }
+  .sectionNav button {
+    display: inline-flex; align-items: center; justify-content: center; gap: .25rem;
+    min-height: 2.75rem; padding: .35rem .8rem; border-radius: .45rem;
+    border: 1px solid var(--border); background: var(--card); font-weight: 600;
+    max-width: 50%; text-align: center; font-size: .85rem; line-height: 1.2;
+  }
+  .sectionNav button:disabled { opacity: .45; }
+  .directControls { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .familySelect { max-width: 100%; width: auto; font-size: .88rem; }
+  .directTable { width: 100%; table-layout: fixed; font-size: .85rem; text-align: left; }
+  .directTable th, .directTable td { padding: .45rem .25rem; overflow-wrap: anywhere; }
+  .directTable tr:not(:last-child), .directTable thead { border-bottom: 1px solid var(--border); }
+  .directTable thead th { vertical-align: bottom; }
+  .directTable td { font-variant-numeric: tabular-nums; }
+  .valueBar { display: block; height: .25rem; margin-top: .2rem; border-radius: .25rem; background: var(--muted); }
+  .valueBar i { display: block; height: 100%; border-radius: inherit; }
+}
+
 /* Size the mode controls to both explanations, including any wrapped lines. */
 .modeDescription { display: grid; min-width: 0; }
 .modeDescription > span { grid-area: 1 / 1; }

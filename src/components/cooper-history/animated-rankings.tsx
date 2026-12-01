@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, createRef, type ReactNode } from "react";
+import { mobileLayoutQuery } from "@/components/ui/use-mobile-layout";
 
 type Props = { children: ReactNode; className: string };
 type Position = { left: number; top: number; transform: string; opacity: string };
@@ -23,7 +24,7 @@ export class AnimatedRankings extends Component<Props, object, Snapshot | null> 
   };
 
   componentDidMount() {
-    this.motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    this.motionPreference = window.matchMedia(`(prefers-reduced-motion: reduce), ${mobileLayoutQuery}`);
     this.motionPreference.addEventListener("change", this.cancelMotion);
     window.addEventListener("resize", this.cancelMotion);
   }

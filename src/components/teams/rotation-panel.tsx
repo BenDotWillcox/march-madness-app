@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Tooltip } from "radix-ui";
 import type { RotationPlayer, RotationSnapshot } from "@/lib/scouting/team-scouting";
 import styles from "./scouting-tabs.module.css";
+import { useMobileLayout } from "@/components/ui/use-mobile-layout";
 import rotationStyles from "./rotation-panel.module.css";
 
 const columns = [
@@ -13,6 +14,13 @@ const columns = [
   ["freeThrowsMadePerGame", "FTM"], ["freeThrowsAttemptedPerGame", "FTA"], ["freeThrowPct", "FT%"],
 ] as const;
 type SortKey = typeof columns[number][0];
+const rotationGroups: { label: string; keys?: SortKey[] }[] = [
+  { label: "Playing time", keys: ["name", "minutesPerGame", "recentMpg"] },
+  { label: "Box score", keys: ["name", "pointsPerGame", "reboundsPerGame", "assistsPerGame"] },
+  { label: "Three-pointers", keys: ["name", "threesMadePerGame", "threesAttemptedPerGame", "threePct"] },
+  { label: "Free throws", keys: ["name", "freeThrowsMadePerGame", "freeThrowsAttemptedPerGame", "freeThrowPct"] },
+  { label: "All columns" },
+];
 type Sort = { key: SortKey; ascending: boolean };
 type Props = { data: RotationSnapshot | null; teamId: string; season: number; activeSeason: boolean };
 
@@ -70,6 +78,10 @@ function sortedPlayers(players: RotationPlayer[], sort: Sort) {
 }
 
 export function Rotation({ data, teamId, season, activeSeason }: Props) {
+  const mobile = useMobileLayout();
+  const [groupIndex, setGroupIndex] = useState(0);
+  const keys = mobile ? rotationGroups[groupIndex].keys : undefined;
+  const visibleColumns = keys ? columns.filter(([key]) => keys.includes(key)) : columns;
   const [sort, setSort] = useState<Sort>({ key: "minutesPerGame", ascending: false });
   const [updated, setUpdated] = useState<{ team: string; snapshot: RotationSnapshot } | null>(null);
   const team = `${season}/${teamId}`;
@@ -122,9 +134,14 @@ export function Rotation({ data, teamId, season, activeSeason }: Props) {
           <span><b>*</b> New this season</span><span><b>↑</b> Minutes doubled</span>
         </div>
       </div>
+      {mobile && <label className={rotationStyles.group}>Rotation stats
+        <select value={groupIndex} onChange={event => setGroupIndex(Number(event.target.value))}>
+          {rotationGroups.map((group, index) => <option key={group.label} value={index}>{group.label}</option>)}
+        </select>
+      </label>}
       <div className={styles.scroll} role="region" aria-label="Player rotation table" tabIndex={0}>
         <table className={`${styles.table} ${rotationStyles.table}`}>
-          <thead><tr>{columns.map(([key, label]) => {
+          <thead><tr>{visibleColumns.map(([key, label]) => {
             const selected = sort.key === key;
             const title = key === "recentMpg" ? recentLabel : label;
             return <th key={key} scope="col" aria-sort={selected ? (sort.ascending ? "ascending" : "descending") : undefined}>
@@ -136,7 +153,7 @@ export function Rotation({ data, teamId, season, activeSeason }: Props) {
           <tbody>{sortedPlayers(current.rotation, sort).map(p => (
             <tr key={p.id} data-starter={p.isStarter || undefined} title={p.isStarter ? starterTip : undefined}>
               <th scope="row"><PlayerName player={p} starterTip={starterTip} /></th>
-              {columns.map(([key]) => key !== "name" && <td key={key} className={key === sort.key ? styles.keyNumber : undefined}>
+              {visibleColumns.map(([key]) => key !== "name" && <td key={key} className={key === sort.key ? styles.keyNumber : undefined}>
                 {displayNumber(p[key], key === "threePct" || key === "freeThrowPct")}
               </td>)}
             </tr>

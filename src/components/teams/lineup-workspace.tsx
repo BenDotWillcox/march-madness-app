@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ScoutingLineup, TeamScouting } from "@/lib/scouting/team-scouting";
 import type { LeagueBenchmarks } from "@/lib/scouting/league-benchmarks";
 import { teamColorFill } from "@/lib/team-color";
@@ -79,6 +79,7 @@ function LineupShortcuts({ units, selected, select }: {
 }
 
 export function LineupWorkspace({ team, opponent, season, activeSeason, initial, league }: WorkspaceProps) {
+  const courtRef = useRef<HTMLElement>(null);
   const home = useTeamLineups(team.id, season, activeSeason, initial);
   const away = useTeamLineups(opponent?.id, season, activeSeason);
   const [side, setSide] = useState<"home" | "away">("home");
@@ -95,7 +96,7 @@ export function LineupWorkspace({ team, opponent, season, activeSeason, initial,
 
   return <section className={styles.workspace} aria-label={opponent ? "Lineup matchup" : "Five-player lineups"}>
     <div className={styles.lineups} data-with-court={board.length > 0 || undefined}>
-      {board.length > 0 && <LineupCourt teams={board} />}
+      {board.length > 0 && <LineupCourt teams={board} courtRef={courtRef} />}
       <div className={styles.details}>
         {sides.map(({ team: t, state }) => state.status && (
           <p className={styles.status} key={t.id} role="status">
@@ -120,6 +121,10 @@ export function LineupWorkspace({ team, opponent, season, activeSeason, initial,
           </div>
           <LineupTable key={shown.team.id} units={shown.state.units} selectedId={shown.state.selected.id}
             minimumPossessions={minimumPossessions} onMinimumChange={setMinimumPossessions}
+            onViewCourt={() => {
+              courtRef.current?.focus({ preventScroll: true });
+              courtRef.current?.scrollIntoView({ block: "start" });
+            }}
             onSelect={shown.state.select} teamName={opponent ? shown.team.name : undefined} />
         </> : null}
       </div>

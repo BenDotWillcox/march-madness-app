@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { RotateCw } from "lucide-react";
+import { ChevronDown, RotateCw } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import type { HistoryRanking } from "@/lib/cooper-history/rankings";
 import { getHistoryTeam } from "@/lib/cooper-history/teams";
 import { AnimatedRankings } from "./animated-rankings";
+import { MobileHistoryControls } from "./mobile-controls";
 import { SeasonRangeControl } from "./season-range-control";
 import { useHistoryRankings } from "./use-history-rankings";
 import styles from "./history-cards.module.css";
@@ -33,6 +34,22 @@ function RankingCard({ entry, rank, range }: { entry: HistoryRanking; rank: numb
 
   return (
     <li data-team={entry.team}>
+      <details className={styles.rankRow}>
+        <summary aria-label={`Rank ${rank}, ${entry.team}, average Elo ${average}, calculation and season coverage`}>
+          <span className={styles.rowRank}>{rank}</span>
+          <span className={styles.rowTeam}>
+            {team.logo && team.logo !== failedLogo && (
+              <Image src={team.logo} alt="" width={24} height={24} unoptimized onError={() => setFailedLogo(team.logo)} />
+            )}
+            {entry.team}
+          </span>
+          <strong>{average}</strong><ChevronDown size={14} aria-hidden="true" />
+        </summary>
+        <div className={styles.rowCalculation}>
+          <p>{formatTotal.format(entry.totalElo)} total Elo ÷ {entry.observedSeasons} observed {seasons} = <strong>{average}</strong></p>
+          <p>{sample} · {coverage}% coverage</p>
+        </div>
+      </details>
       <button
         type="button"
         className={styles.card}
@@ -102,7 +119,9 @@ export function HistoryCards({ seasons, initialRange, initialRankings }: History
 
   return (
     <div className={styles.explorer}>
-      <SeasonRangeControl seasons={seasons} range={range} onChange={changeRange} onCommit={commitRange} />
+      <MobileHistoryControls label="Season range" summary={range[0] === range[1] ? String(range[0]) : range.join("–")}>
+        <SeasonRangeControl seasons={seasons} range={range} onChange={changeRange} onCommit={commitRange} deferPhoneDrag />
+      </MobileHistoryControls>
       <div className={styles.resultsHeader}>
         <h2>Top 25 teams</h2>
         <p>Average Elo across observed seasons · {period}</p>
@@ -113,6 +132,7 @@ export function HistoryCards({ seasons, initialRange, initialRankings }: History
         </p>
       )}
       <div aria-busy={pending && !failed}>
+        <div aria-hidden="true" className={styles.rankColumns}><span>Rank</span><span>Team</span><span>Avg Elo</span></div>
         <AnimatedRankings className={styles.grid}>
           {shown.rows.map((entry, index) => (
             <RankingCard key={entry.team} entry={entry} rank={index + 1} range={shown.range} />

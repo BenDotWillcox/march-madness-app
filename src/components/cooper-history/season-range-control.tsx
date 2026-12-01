@@ -1,4 +1,5 @@
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
+import { mobileLayoutQuery } from "@/components/ui/use-mobile-layout";
 import { normalizeHistoryRange } from "@/lib/cooper-history/range";
 import styles from "./history-cards.module.css";
 
@@ -7,17 +8,27 @@ interface SeasonRangeControlProps {
   range: [number, number];
   onChange: (from: number, to: number, commit: boolean) => void;
   onCommit: () => void;
+  deferPhoneDrag?: boolean;
 }
 
-export function SeasonRangeControl({ seasons, range, onChange, onCommit }: SeasonRangeControlProps) {
+export function SeasonRangeControl({ seasons, range, onChange, onCommit, deferPhoneDrag }: SeasonRangeControlProps) {
   const id = useId();
   const dragging = useRef(false);
+  const pending = useRef<[number, number] | null>(null);
+  const [draft, setDraft] = useState<[number, number] | null>(null);
   function finishDrag() {
     if (!dragging.current) return;
     dragging.current = false;
-    onCommit();
+    if (pending.current) {
+      const [from, to] = pending.current;
+      pending.current = null;
+      setDraft(null);
+      onChange(from, to, true);
+    } else {
+      onCommit();
+    }
   }
-  const [from, to] = range;
+  const [from, to] = draft ?? range;
   const count = seasons.indexOf(to) - seasons.indexOf(from) + 1;
 
   return (
@@ -29,11 +40,17 @@ export function SeasonRangeControl({ seasons, range, onChange, onCommit }: Seaso
       </div>
       {(["Start", "End"] as const).map((label, index) => {
         const isStart = index === 0;
-        const current = range[index];
+        const current = isStart ? from : to;
         const inputId = `${id}-${label}`;
         function update(year: number, commit = true) {
           const next = isStart ? Math.min(year, to) : Math.max(year, from);
-          onChange(isStart ? next : from, isStart ? to : next, commit);
+          const years: [number, number] = [isStart ? next : from, isStart ? to : next];
+          if (!commit && pending.current) {
+            pending.current = years;
+            setDraft(years);
+          } else {
+            onChange(...years, commit);
+          }
           return next;
         }
 
@@ -76,6 +93,7 @@ export function SeasonRangeControl({ seasons, range, onChange, onCommit }: Seaso
               value={seasons.indexOf(current)}
               onPointerDown={(event) => {
                 dragging.current = true;
+                if (deferPhoneDrag && window.matchMedia(mobileLayoutQuery).matches) pending.current = range;
                 event.currentTarget.setPointerCapture(event.pointerId);
               }}
               onPointerUp={finishDrag}

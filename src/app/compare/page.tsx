@@ -11,6 +11,7 @@ type ComparePageProps = {
   searchParams?: Promise<{
     teamA?: string;
     teamB?: string;
+    pickOpponent?: string;
     bracketGameId?: string;
     season?: string | string[];
     view?: string;
@@ -39,6 +40,7 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
         initialTeamAId={params.teamA ?? bracketGame?.home.teamId ?? undefined}
         initialTeamBId={params.teamB ?? bracketGame?.away.teamId ?? undefined}
         initialLineupView={params.view === "lineups"}
+        initialOpponentPicker={params.pickOpponent === "1" && Boolean(params.teamA) && !params.teamB}
         bracketState={bracketState ?? undefined}
       />
     </div>

@@ -6,6 +6,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, TrendingDown, Tren
 import { TeamNotes } from "@/components/teams/team-notes";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { RatingGauges } from "@/components/teams/rating-gauges";
+import { useMobileLayout } from "@/components/ui/use-mobile-layout";
 import { LineupWorkspace } from "@/components/teams/lineup-workspace";
 import { DirectCompareRadar } from "@/components/compare/direct-compare-radar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,7 +26,7 @@ import { formatRankedRating, formatRecord } from "@/lib/format";
 import { getTeamLogoPath, getTeamLogoPlaceholderPath } from "@/lib/team-logo";
 import type { Game } from "@/lib/schema/game";
 import type { BracketState } from "@/lib/schema/bracket";
-import { teamColorInk } from "@/lib/team-color";
+import { teamColorFill, teamColorInk } from "@/lib/team-color";
 import { teamTagBadgeClass } from "@/lib/tags";
 import type { TeamNote } from "@/lib/schema/note";
 import { prependTeamNote } from "@/lib/notes/by-season";
@@ -69,11 +70,22 @@ function formatQuadRecord(wins: number | undefined, losses: number | undefined) 
 
 type PickerSlot = "left" | "right";
 
+const sheetSections = [
+  { id: "ratings", label: "Ratings and pace" },
+  { id: "shooting", label: "Shooting" },
+  { id: "defense", label: "Defense" },
+  { id: "possession", label: "Possession" },
+  { id: "rankings", label: "Rankings and résumé" },
+  { id: "quads", label: "Quad records" },
+  { id: "notes", label: "Notes" },
+] as const;
+
 type CompareViewProps = {
   teams: Team[];
   initialTeamAId?: string;
   initialTeamBId?: string;
   initialLineupView?: boolean;
+  initialOpponentPicker?: boolean;
   bracketGameId?: string;
   season?: number;
   bracketState?: BracketState;
@@ -936,6 +948,7 @@ export function CompareView({
   initialTeamAId,
   initialTeamBId,
   initialLineupView = false,
+  initialOpponentPicker = false,
   bracketGameId,
   season,
   bracketState,
@@ -963,10 +976,22 @@ export function CompareView({
 
     return validInitialTeamBId;
   });
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const phone = useMobileLayout();
+  const startWithOpponentPicker = initialOpponentPicker && Boolean(leftTeamId && !rightTeamId);
+  const [isPickerOpen, setIsPickerOpen] = useState(startWithOpponentPicker);
   const [view, setView] = useState(initialLineupView && leftTeamId && rightTeamId ? "lineups" : "side-by-side");
-  const [pickerSlot, setPickerSlot] = useState<PickerSlot>("left");
+  const [pickerSlot, setPickerSlot] = useState<PickerSlot>(startWithOpponentPicker ? "right" : "left");
   const pickerTrigger = useRef<HTMLButtonElement | null>(null);
+  const pickerButtons = useRef<Partial<Record<PickerSlot, HTMLButtonElement | null>>>({});
+  const [pickerPanel, setPickerPanel] = useState<HTMLDivElement | null>(null);
+  const [activeSlot, setActiveSlot] = useState<PickerSlot>("left");
+  const [leftCommentTarget, setLeftCommentTarget] = useState<HTMLDivElement | null>(null);
+  const [rightCommentTarget, setRightCommentTarget] = useState<HTMLDivElement | null>(null);
+  const [sectionIndex, setSectionIndex] = useState(0);
+  const previousSection = sheetSections[sectionIndex - 1];
+  const nextSection = sheetSections[sectionIndex + 1];
+  const sectionControl = useRef<HTMLDivElement | null>(null);
+  const phoneSection = phone ? sheetSections[sectionIndex].id : undefined;
   const [searchQuery, setSearchQuery] = useState("");
   const [notesByTeamId, setNotesByTeamId] = useState<Record<string, TeamNote[]>>({});
   const [loadingNotesByTeamId, setLoadingNotesByTeamId] = useState<Record<string, boolean>>({});
@@ -984,6 +1009,25 @@ export function CompareView({
     [rightTeamId, teams],
   );
   const selectedPickerTeam = pickerSlot === "left" ? teamA : teamB;
+  const activeTeam = (activeSlot === "right" && teamB) || teamA;
+  const showTeamSwitch = phone && view === "side-by-side" && Boolean(teamA && teamB);
+
+  // On iOS the keyboard changes the visual viewport before the layout viewport.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !pickerPanel) return;
+    const fitPicker = () => {
+      pickerPanel.style.setProperty("--picker-height", `${viewport.height}px`);
+      pickerPanel.style.setProperty("--picker-top", `${viewport.offsetTop}px`);
+    };
+    fitPicker();
+    viewport.addEventListener("resize", fitPicker);
+    viewport.addEventListener("scroll", fitPicker);
+    return () => {
+      viewport.removeEventListener("resize", fitPicker);
+      viewport.removeEventListener("scroll", fitPicker);
+    };
+  }, [pickerPanel]);
   const projectedTravelA = useMemo(() => {
     if (!bracketState || !teamA) {
       return null;
@@ -1127,6 +1171,7 @@ export function CompareView({
   }
 
   function selectTeam(teamId: string) {
+    setActiveSlot(pickerSlot);
     if (pickerSlot === "left") {
       setLeftTeamId(teamId);
     } else {
@@ -1139,6 +1184,7 @@ export function CompareView({
 
   function removeTeam(slot: PickerSlot) {
     setIsPickerOpen(false);
+    setActiveSlot("left");
     setView("side-by-side");
     if (slot === "left") {
       if (rightTeamId) {
@@ -1158,17 +1204,32 @@ export function CompareView({
     return opponent ? winnerClass(metric.value(team), metric.value(opponent), metric.lowerIsBetter) : "";
   }
 
+  function changeSection(index: number) {
+    setSectionIndex(index);
+    const control = sectionControl.current;
+    if (control && control.getBoundingClientRect().top < 0) {
+      control.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }
+
   function teamSheet(team: Team, opponent: Team | null) {
     const accentColor = teamColorInk(team.teamColor);
+    const active = !phone || activeTeam?.id === team.id;
+    const chartSection = phoneSection === "rankings" || phoneSection === "quads" || phoneSection === "notes"
+      ? null : phoneSection;
 
     return (
       <section
         key={team.id}
         aria-label={`${team.name} team sheet`}
+        hidden={!active}
         className={cn("h-full min-w-0 space-y-4 rounded-lg border border-t-4 bg-card p-4 shadow-sm", styles.sheet)}
         style={{ borderTopColor: accentColor }}
       >
-        <div className={cn("space-y-3", styles.overview)}>
+        {phone && season === currentBasketballSeason() && <div className={styles.commentBar}
+          ref={team.id === leftTeamId ? setLeftCommentTarget : setRightCommentTarget} />}
+        {active && chartSection !== null && <div className={cn("space-y-3", styles.overview)}>
+          {!phone && (
           <div className={cn("space-y-2", styles.identity)}>
             <div className="flex flex-wrap items-center gap-2">
               {team.seed ? <Badge variant="secondary">Seed {team.seed}</Badge> : null}
@@ -1198,10 +1259,15 @@ export function CompareView({
             ) : null}
           </div>
 
-          <RatingGauges team={team} teams={teams} opponent={opponent} season={season} className={styles.ratings} />
-        </div>
+          )}
+          <RatingGauges team={team} teams={teams} opponent={opponent} season={season} className={styles.ratings} section={chartSection} />
+        </div>}
 
-        <div className={cn("space-y-3", styles.core)}>
+        {active && (!phone || phoneSection === "rankings") && <div className={cn("space-y-3", styles.core)}>
+          {phone && <div>
+            <p className="font-semibold">{team.name} · {formatRecord(team.record.wins, team.record.losses)}</p>
+            <p className="text-sm text-muted-foreground">{[team.conference, team.seed ? `Seed ${team.seed}` : null, ...team.tags.map(tag => tag.label)].filter(Boolean).join(" · ")}</p>
+          </div>}
           <h4 className="text-base font-semibold">Core Metrics</h4>
           <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Predictive</p>
@@ -1270,9 +1336,8 @@ export function CompareView({
               </div>
             </div>
           </div>
-        </div>
-
-        <div className={cn("space-y-3", styles.quads)}>
+        </div>}
+        {active && (!phone || phoneSection === "quads") && <div className={cn("space-y-3", styles.quads)}>
           <h4 className="text-base font-semibold">Quad Records</h4>
           <div className="grid gap-2 sm:grid-cols-4">
             <div className="rounded-md border p-3 text-center">
@@ -1300,9 +1365,8 @@ export function CompareView({
               </p>
             </div>
           </div>
-        </div>
-
-        <div>
+        </div>}
+        <div hidden={phone && phoneSection !== "notes"}>
           {loadingNotesByTeamId[team.id] !== false ? (
             <div className="rounded-lg border p-4 text-sm text-muted-foreground">Loading notes...</div>
           ) : (
@@ -1312,6 +1376,7 @@ export function CompareView({
               initialNotes={notesByTeamId[team.id] ?? []}
               editable={false}
               allowQuickComment={season === currentBasketballSeason()}
+              quickCommentTarget={phone ? (team.id === leftTeamId ? leftCommentTarget : rightCommentTarget) : null}
               onNoteAdded={recordAddedNote}
               className={styles.notes}
               notesListClassName="max-h-72 space-y-3 overflow-y-auto pr-1"
@@ -1337,11 +1402,25 @@ export function CompareView({
           <TabsTrigger value="direct" disabled={!teamA || !teamB}>Compare Directly</TabsTrigger>
           <TabsTrigger value="lineups" disabled={!teamA || !teamB}>Compare lineups</TabsTrigger>
         </TabsList>
-        <div className={cn("flex flex-wrap items-center gap-2", styles.pickers)} role="group" aria-label="Matchup teams">
+        <div className={cn("flex flex-wrap items-center gap-2", styles.pickers, showTeamSwitch && styles.teamSwitch)} role="group" aria-label="Matchup teams">
           {([["left", teamA], ["right", teamB]] as const).map(([slot, team]) => {
             const addLabel = slot === "left" ? "Add first team" : "Add second team";
+            if (showTeamSwitch && team) {
+              const selected = team.id === activeTeam?.id;
+              return <div key={slot} className={styles.teamSlot} style={selected ? teamColorFill(team.teamColor) : undefined}>
+                <button type="button" aria-label={`Show ${team.name} sheet`} aria-pressed={selected}
+                  onClick={() => setActiveSlot(slot)}>
+                  <TeamNameWithLogo teamName={team.name} logoSize={24} />
+                </button>
+                <button type="button" aria-label={`Change ${team.name}`} aria-haspopup="dialog"
+                  ref={button => { pickerButtons.current[slot] = button; }}
+                  aria-expanded={isPickerOpen && pickerSlot === slot}
+                  onClick={event => openPicker(slot, event.currentTarget)}><ChevronDown aria-hidden="true" /></button>
+              </div>;
+            }
             return (
               <Button key={slot} type="button" variant="outline" size="sm"
+                ref={button => { pickerButtons.current[slot] = button; }}
                 disabled={slot === "right" && !teamA}
                 aria-haspopup="dialog" aria-expanded={isPickerOpen && pickerSlot === slot}
                 aria-label={team ? `Change ${team.name}` : addLabel}
@@ -1430,9 +1509,21 @@ export function CompareView({
         ) : null}
 
         {teamA ? (
-          <div className={cn("grid gap-4", teamB && "md:grid-cols-2")}>
+          <div className={cn("grid gap-4", teamB && "md:grid-cols-2", phone && styles.phoneSheet)}>
+            {phone && <div className={styles.sectionControl} ref={sectionControl}>
+              <select aria-label="Team sheet section" value={sectionIndex} onChange={e => changeSection(Number(e.target.value))}>
+                {sheetSections.map((section, index) => <option key={section.id} value={index}>{section.label}</option>)}
+              </select>
+              <span>{sectionIndex + 1} of {sheetSections.length}</span>
+            </div>}
             {teamSheet(teamA, teamB)}
             {teamB && teamSheet(teamB, teamA)}
+            {phone && <nav className={styles.sectionNav} aria-label="Team sheet sections">
+              <button type="button" disabled={!previousSection} aria-label={previousSection ? `Previous section: ${previousSection.label}` : "Previous section"}
+                onClick={() => changeSection(sectionIndex - 1)}><ChevronLeft aria-hidden="true" /> {previousSection?.label ?? "Previous"}</button>
+              <button type="button" disabled={!nextSection} aria-label={nextSection ? `Next section: ${nextSection.label}` : "Next section"}
+                onClick={() => changeSection(sectionIndex + 1)}>{nextSection?.label ?? "Next"} <ChevronRight aria-hidden="true" /></button>
+            </nav>}
           </div>
         ) : (
           <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">Choose your first team to see its sheet, then add an opponent to compare.</p>
@@ -1453,10 +1544,17 @@ export function CompareView({
         )}
       </TabsContent>
       <Dialog open={isPickerOpen} onOpenChange={setIsPickerOpen}>
-        <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-2xl"
+        <DialogContent ref={setPickerPanel} tabIndex={-1} className={cn("max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-2xl", styles.pickerDialog)}
+          onOpenAutoFocus={event => {
+            if (window.matchMedia("(width < 48rem), (pointer: coarse) and (height < 32rem)").matches) {
+              event.preventDefault();
+              if (event.target instanceof HTMLElement) event.target.focus({ preventScroll: true });
+            }
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            pickerTrigger.current?.focus();
+            const trigger = pickerTrigger.current?.isConnected ? pickerTrigger.current : pickerButtons.current[pickerSlot];
+            (trigger?.disabled ? pickerButtons.current.left : trigger)?.focus({ preventScroll: true });
           }}>
           <DialogHeader>
             <DialogTitle>{selectedPickerTeam ? `Change ${selectedPickerTeam.name}` : pickerSlot === "left" ? "Add first team" : "Add second team"}</DialogTitle>
@@ -1465,15 +1563,16 @@ export function CompareView({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3">
+          <div className={cn("space-y-3", styles.pickerBody)}>
             <Input
-              autoFocus
+              aria-label="Search teams"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search teams..."
             />
 
-            <div className="max-h-80 overflow-y-auto rounded-md border">
+            <div className={cn("max-h-80 overflow-y-auto rounded-md border", styles.pickerResults)}
+              role="region" aria-label="Team results" tabIndex={0}>
               {filteredTeams.length === 0 ? (
                 <p className="p-4 text-sm text-muted-foreground">No teams found.</p>
               ) : (

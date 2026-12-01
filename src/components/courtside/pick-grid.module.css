@@ -177,6 +177,7 @@
   overflow-wrap: anywhere;
 }
 .source { color: #ffffffe0; text-align: right; }
+.disclosure { display: none; }
 
 @media (max-width: 659px) and (orientation: portrait) {
   .board {
@@ -188,4 +189,39 @@
   }
   .tile { grid-column: 1; aspect-ratio: 1.65; }
   .board[data-count="1"] .tile { aspect-ratio: auto; min-height: clamp(19rem, 58dvh, 36rem); }
+  .board[data-compact] { gap: .45rem; }
+  .board[data-compact] .tile { position: relative; }
+  .board[data-compact] .disclosure {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: .45rem;
+    color: #233c2d;
+    cursor: pointer;
+  }
+  .board[data-compact] .disclosure:focus-visible { outline-offset: -3px; }
+  .board[data-compact] .gameBar { padding-right: 2rem; }
+  .tile[data-expanded] .disclosure svg { transform: rotate(180deg); }
+  .board[data-compact] .tile:not([data-expanded]) { container-type: normal; aspect-ratio: auto; }
+  .tile:not([data-expanded]) .disclosure svg { margin-top: .08rem; }
+  .board[data-compact] .tile:not([data-expanded]) {
+    .surface { height: auto; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto auto; }
+    .gameBar { grid-column: 1 / -1; align-items: center; gap: .45rem; padding: .28rem 2rem .12rem .55rem; border-top-width: 3px; font-size: .75rem; }
+    .matchup { display: grid; grid-template-columns: 1fr; align-content: center; gap: .25rem; padding: .25rem .45rem .4rem .55rem; }
+    .versus { display: none; }
+    .team { display: grid; grid-template-columns: 1.25rem minmax(0,1fr) auto; gap: .35rem; text-align: left; }
+    .logo, .monogram { width: 1.25rem; height: 1.25rem; }
+    .monogram { font-size: .65rem; }
+    .teamName { font-size: .98rem; line-height: 1; }
+    .score { font-size: 1rem; }
+    .ticket { display: flex; flex-direction: column; justify-content: center; gap: .18rem; margin: .15rem .45rem .35rem 0; padding: .15rem 0 .15rem .55rem; border-left: 1px solid var(--tile-border); background: transparent; color: #19251f; }
+    .selection { display: block; }
+    .selection + .selection { border: 0; padding: 0; }
+    .label { font-size: .63rem; letter-spacing: .01em; color: #34483c; margin-right: .3rem; }
+    .pick { font-size: .96rem; line-height: 1.1; }
+    .marketNote { font-size: .72rem; color: var(--rail); font-weight: 650; }
+    .source { display: none; }
+  }
 }

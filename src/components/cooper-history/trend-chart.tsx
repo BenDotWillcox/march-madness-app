@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useId, useMemo, useState } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Fragment, useEffect, useId, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, useActiveTooltipLabel, XAxis, YAxis } from "recharts";
 import type { HistorySeries } from "@/lib/cooper-history/rankings";
 import { getHistoryTeam } from "@/lib/cooper-history/teams";
 import styles from "./trend-chart.module.css";
@@ -49,14 +50,31 @@ function chartWindow(series: HistorySeries[], from: number, to: number) {
 
 type LineInfo = ReturnType<typeof chartWindow>["lines"][number];
 
-function SeasonReadout({ row, lines, colors }: { row: Row; lines: LineInfo[]; colors: Props["colors"] }) {
+function ChartSeasonSelection({ onChange }: { onChange: (year: number | null) => void }) {
+  const label = useActiveTooltipLabel();
+  useEffect(() => {
+    onChange(typeof label === "number" ? label : null);
+  }, [label, onChange]);
+  return null;
+}
+
+function SeasonReadout({ row, from, to, onSelect, lines, colors }: {
+  row: Row; from: number; to: number;
+  onSelect: (year: number) => void; lines: LineInfo[]; colors: Props["colors"];
+}) {
   const sorted = lines.map((line) => ({ ...line, value: row[line.key] })).sort((a, b) =>
     (b.value ?? -Infinity) - (a.value ?? -Infinity) || a.team.localeCompare(b.team),
   );
   return (
-    <div className={styles.readout} role="status" aria-live="polite" aria-atomic="true">
-      <h4>{row.season} ratings</h4>
-      <ul aria-label={`Ratings for ${row.season}`}>
+    <div className={styles.readout}>
+      <div className={styles.yearNavigation}>
+        <button type="button" aria-label="Previous season" disabled={row.season <= from}
+          onClick={() => onSelect(row.season - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+        <h4 aria-live="polite">{row.season} ratings</h4>
+        <button type="button" aria-label="Next season" disabled={row.season >= to}
+          onClick={() => onSelect(row.season + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
+      </div>
+      <ul aria-label={`Ratings for ${row.season}`} aria-live="polite" aria-atomic="true">
         {sorted.map(({ team, dash, value }) => (
           <li key={team}>
             <svg width="24" height="8" aria-hidden="true">
@@ -73,8 +91,11 @@ function SeasonReadout({ row, lines, colors }: { row: Row; lines: LineInfo[]; co
 
 export function TrendChart({ series, range: [from, to], colors }: Props) {
   const heading = useId();
-  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const [chartYear, setChartYear] = useState<number | null>(null);
+  const [steppedYear, setSteppedYear] = useState<number | null>(null);
+  const selected = steppedYear === null ? null : Math.max(from, Math.min(to, steppedYear));
   const { rows, lines, latestSeason, ticks } = useMemo(() => chartWindow(series, from, to), [series, from, to]);
+  const row = rows[(selected ?? chartYear ?? latestSeason) - from] ?? rows[latestSeason - from];
 
   return (
     <section className={styles.panel} aria-labelledby={heading}>
@@ -85,7 +106,15 @@ export function TrendChart({ series, range: [from, to], colors }: Props) {
       {ticks.length ? (
         <>
           <p className={styles.guide}>Markers show each team’s peak in this range. Hover, tap, or use the left and right arrow keys to inspect a season.</p>
-          <div className={styles.plot}>
+          <div className={styles.plot}
+            onPointerMoveCapture={() => { if (selected !== null) setSteppedYear(null); }}
+            onPointerDownCapture={() => { if (selected !== null) setSteppedYear(null); }}
+            onKeyDownCapture={(event) => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              event.preventDefault();
+              event.stopPropagation();
+              setSteppedYear(Math.max(from, Math.min(to, row.season + (event.key === "ArrowLeft" ? -1 : 1))));
+            }}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 540, height: 300 }}>
               <LineChart data={rows} accessibilityLayer aria-label="Season-ending Cooper Elo chart"
                 margin={{ top: 16, right: 15, bottom: 0, left: 0 }}>
@@ -95,10 +124,11 @@ export function TrendChart({ series, range: [from, to], colors }: Props) {
                   interval="preserveStartEnd" padding={{ left: 10, right: 10 }} />
                 <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} tickLine={false} axisLine={false}
                   width={50} tick={{ fontSize: 11, fill: "#48584a" }} tickFormatter={tickFormat.format} />
+                {selected !== null && <ReferenceLine x={selected} stroke="#727d6c" strokeDasharray="3 3" />}
                 {lines.map(({ team, key, dash, peak, isolated, logo }) => (
                   <Fragment key={team}>
                     <Line dataKey={key} name={team} type="linear" stroke={colors[team]} strokeWidth={2.5}
-                      strokeDasharray={dash} connectNulls={false} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+                      strokeDasharray={dash} connectNulls={false} dot={false} activeDot={selected === null && { r: 4 }} isAnimationActive={false} />
                     {isolated.map(({ season, elo }) => (
                       <ReferenceDot key={season} data-isolated-team={team} x={season} y={elo}
                         r={3.5} fill={colors[team]} stroke="#fffcf6" strokeWidth={1} />
@@ -114,18 +144,14 @@ export function TrendChart({ series, range: [from, to], colors }: Props) {
                     )}
                   </Fragment>
                 ))}
-                {dock && (
-                  <Tooltip portal={dock} active defaultIndex={latestSeason - from}
-                    cursor={{ stroke: "#727d6c", strokeWidth: 1, strokeDasharray: "3 3" }}
-                    isAnimationActive={false} filterNull={false}
-                    content={({ label }) => (
-                      <SeasonReadout row={rows[Number(label) - from] ?? rows[latestSeason - from]} lines={lines} colors={colors} />
-                    )} />
-                )}
+                <Tooltip active defaultIndex={latestSeason - from}
+                  cursor={selected === null && { stroke: "#727d6c", strokeWidth: 1, strokeDasharray: "3 3" }}
+                  isAnimationActive={false} content={() => null} />
+                <ChartSeasonSelection onChange={setChartYear} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <div ref={setDock} className={styles.dock} />
+          <SeasonReadout row={row} from={from} to={to} onSelect={setSteppedYear} lines={lines} colors={colors} />
         </>
       ) : (
         <p className={styles.empty}>{series.length

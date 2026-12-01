@@ -8,6 +8,7 @@ import { normalizeHistoryRange } from "@/lib/cooper-history/range";
 import { getExplorerSelection, HISTORY_TEAM_LIMIT } from "@/lib/cooper-history/selection";
 import { getHistoryTeam } from "@/lib/cooper-history/teams";
 import { SeasonRangeControl } from "./season-range-control";
+import { MobileHistoryControls } from "./mobile-controls";
 import { TrendChart } from "./trend-chart";
 import styles from "./team-explorer.module.css";
 
@@ -278,17 +279,24 @@ export function TeamExplorer({ teams, seasons, initialSeries, initialRange }: Pr
   }, [missing, requestKey]);
 
   const series = useMemo(() => comparison.teams.flatMap((team) => records.get(team) ?? []), [comparison.teams, records]);
+  const [firstSeason, lastSeason] = comparison.range;
+  const period = firstSeason === lastSeason ? String(firstSeason) : `${firstSeason}–${lastSeason}`;
+  const selection = comparison.teams.length < 2
+    ? comparison.teams[0] ?? "No teams"
+    : `${comparison.teams.length} teams`;
   return (
     <div className={styles.explorer}>
-      <div className={styles.filters}>
-        <TeamPicker available={teams} selected={comparison.teams} colors={comparison.colors}
-          onChange={(names) => change(names, current.current.range, true)} />
-        <div className={styles.seasons}>
-          <SeasonRangeControl seasons={seasons} range={comparison.range}
-            onChange={(from, to, commit) => change(current.current.teams, [from, to], commit)}
-            onCommit={() => writeComparison(current.current)} />
+      <MobileHistoryControls label="Teams & seasons" summary={`${selection} · ${period}`}>
+        <div className={styles.filters}>
+          <TeamPicker available={teams} selected={comparison.teams} colors={comparison.colors}
+            onChange={(names) => change(names, current.current.range, true)} />
+          <div className={styles.seasons}>
+            <SeasonRangeControl seasons={seasons} range={comparison.range}
+              onChange={(from, to, commit) => change(current.current.teams, [from, to], commit)}
+              onCommit={() => writeComparison(current.current)} />
+          </div>
         </div>
-      </div>
+      </MobileHistoryControls>
       {missing.length > 0 && (
         <p className={styles.status} role={failed ? "alert" : "status"}>
           {failed ? <>Couldn’t load team history. <button type="button" onClick={() => setAttempt((a) => a + 1)}>Try again</button></>

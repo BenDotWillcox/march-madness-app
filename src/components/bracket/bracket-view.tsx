@@ -227,7 +227,7 @@ export function BracketView({ initialState, teams }: BracketViewProps) {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b pb-4">
         <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
           {isMobile
-            ? "Tap a team to advance. Tap the card to compare when both teams are set."
+            ? "Tap a team to advance it, or select Compare matchup to open both team sheets."
             : "Click a team to advance (or click again to clear). Compare opens over bracket when both teams are set."}
         </p>
         <div className="flex shrink-0 items-center gap-2">
