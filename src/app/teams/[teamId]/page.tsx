@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { teamRepo } from "@/lib/data/team-repo";
 import { loadTeamScouting } from "@/lib/data/team-scouting";
 import { loadLeagueBenchmarks } from "@/lib/data/league-benchmarks";
+import { loadScoringMedians } from "@/lib/data/scoring-medians";
 import { loadPublishedBracket } from "@/lib/data/bracket-repo";
 import { requestedTournamentSeason } from "@/lib/bracket/season";
 import { currentBasketballSeason, teamForSeason } from "@/lib/metrics/team-season";
@@ -34,11 +35,12 @@ export default async function TeamPage({ params, searchParams }: TeamPageProps) 
 
   const season = Math.min(team.lastD1Season ?? currentSeason, currentSeason);
   const archived = season < currentSeason;
-  const [allTeams, bracketState, scouting, league] = await Promise.all([
+  const [allTeams, bracketState, scouting, league, scoringMedians] = await Promise.all([
     teamRepo.listTeams(season),
     loadPublishedBracket(requestedTournamentSeason(travelSeason, season)),
     archived ? null : loadTeamScouting(team.id, season),
     archived ? null : loadLeagueBenchmarks(season),
+    archived ? null : loadScoringMedians(season),
   ]);
   const otherTeam = allTeams.find((candidate) => candidate.id !== team.id);
 
@@ -68,6 +70,7 @@ export default async function TeamPage({ params, searchParams }: TeamPageProps) 
         bracketState={bracketState}
         scouting={scouting}
         league={league}
+        scoringMedians={scoringMedians}
       />
     </div>
   );

@@ -1,3 +1,5 @@
+import type { ScoringPoints, ScoringRates } from "./scoring-mix";
+
 // The refresh stores source counts. Keep their denominators until the display layer.
 type Shooting = { made?: number | null; attempted?: number | null };
 type RosterPlayer = { id: number; name: string; jersey?: string | null; position?: string | null; height?: number | null };
@@ -15,7 +17,7 @@ type SourceLineup = {
   offenseRating?: number | null; defenseRating?: number | null;
 };
 type ScoringCounts = {
-  points?: { total?: number | null; inPaint?: number | null; offTurnovers?: number | null; fastBreak?: number | null } | null;
+  points?: ScoringPoints | null; possessions?: number | null;
 };
 export type ScoutingRow = {
   roster: RosterPlayer[] | null; previous_roster_ids: number[] | null; players: SeasonPlayer[] | null;
@@ -37,7 +39,7 @@ export type ScoutingLineup = {
   offensiveRating: number | null; defensiveRating: number | null; netRating: number | null;
   pace: number | null; avgHeightInches: number | null; threePct: number | null; threeAttempts: number | null;
 };
-type ScoringSide = { pointsPerGame: number | null; paintPerGame: number | null; fastBreakPerGame: number | null; offTurnoversPerGame: number | null };
+type ScoringSide = ScoringRates & { pointsPerGame: number | null; paintPerGame: number | null; fastBreakPerGame: number | null; offTurnoversPerGame: number | null };
 export type ScoringProfile = { games: number; pace: number | null; offense: ScoringSide; defense: ScoringSide };
 export type RotationSnapshot = {
   rotation: RotationPlayer[] | null; lastGameDate: string | null; starterGameDate: string | null;
@@ -141,8 +143,22 @@ function lineups(source: SourceLineup[] | null, roster: Map<number, RosterPlayer
     }).sort((a, b) => b.minutes - a.minutes || a.id.localeCompare(b.id));
 }
 
+export function scoringRates(points: ScoringPoints | null | undefined, possessions: number | null | undefined): ScoringRates {
+  const total = points?.total;
+  function rates(denominator: number | null | undefined) {
+    function rate(value: number | null | undefined) {
+      if (!numeric(denominator) || denominator <= 0 || !numeric(value) || value < 0) return null;
+      if (numeric(total) && total >= 0 && value > total) return null;
+      return 100 * value / denominator;
+    }
+    return { inPaint: rate(points?.inPaint), fastBreak: rate(points?.fastBreak), offTurnovers: rate(points?.offTurnovers) };
+  }
+  return { shares: rates(total), per100: rates(possessions) };
+}
+
 function scoringSide(counts: ScoringCounts | null | undefined, games: number): ScoringSide {
   return {
+    ...scoringRates(counts?.points, counts?.possessions),
     pointsPerGame: perGame(counts?.points?.total, games), paintPerGame: perGame(counts?.points?.inPaint, games),
     fastBreakPerGame: perGame(counts?.points?.fastBreak, games), offTurnoversPerGame: perGame(counts?.points?.offTurnovers, games),
   };

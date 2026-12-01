@@ -9,11 +9,13 @@ import { RatingGauges } from "@/components/teams/rating-gauges";
 import { TeamTravelPanel } from "@/components/teams/team-travel-panel";
 import { ScoutingTabs } from "@/components/teams/scouting-tabs";
 import type { TeamScouting } from "@/lib/scouting/team-scouting";
+import type { ScoringMedians } from "@/lib/scouting/scoring-mix";
 import type { LeagueBenchmarks } from "@/lib/scouting/league-benchmarks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatRankedRating } from "@/lib/format";
 import { normalizeTeamColor, teamColorInk } from "@/lib/team-color";
 import {
   parseTeamTagsFromEditor,
@@ -33,6 +35,7 @@ type TeamSheetEditorProps = {
   bracketState: BracketState | null;
   scouting: TeamScouting | null;
   league: LeagueBenchmarks | null;
+  scoringMedians: ScoringMedians | null;
 };
 
 function numberOrNull(value: string) {
@@ -83,7 +86,7 @@ function displayValue(value: number | null | undefined) {
   return value ?? "-";
 }
 
-export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, scouting, league }: TeamSheetEditorProps) {
+export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, scouting, league, scoringMedians }: TeamSheetEditorProps) {
   const router = useRouter();
   const displayTeam = teamForSeason(team, season);
   const archivedRatings = usesImportedRatings(season);
@@ -404,7 +407,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
         </div>
       </div>
 
-      <ScoutingTabs key={`${team.id}-${season}`} data={scouting} team={team} league={league}
+      <ScoutingTabs key={`${team.id}-${season}`} data={scouting} team={team} league={league} scoringMedians={scoringMedians}
         season={season} activeSeason={season === currentBasketballSeason()}>
         <RatingGauges team={displayTeam} teams={allTeams} season={season} />
       <div className="space-y-3">
@@ -465,7 +468,10 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
             <p className="text-center text-sm font-semibold">Offense</p>
             <div className="mt-2 space-y-1 text-center">
               <p className="text-xs text-muted-foreground">{archivedRatings ? "Archived adjusted offense" : "CBBD adjusted offense"}</p>
-              <p className="text-base font-semibold">{(archivedRatings ? displayTeam.predictiveMetrics.offenseAdj : displayTeam.cbbdRatings?.offense)?.toFixed(1) ?? "—"}</p>
+              <p className="text-base font-semibold">
+                {archivedRatings ? displayTeam.predictiveMetrics.offenseAdj?.toFixed(1) ?? "—"
+                  : formatRankedRating(displayTeam.cbbdRatings?.offense, displayTeam.cbbdRatings?.offenseRank)}
+              </p>
             </div>
           </div>
 
@@ -473,7 +479,10 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
             <p className="text-center text-sm font-semibold">Defense</p>
             <div className="mt-2 space-y-1 text-center">
               <p className="text-xs text-muted-foreground">{archivedRatings ? "Archived adjusted defense" : "CBBD adjusted defense"}</p>
-              <p className="text-base font-semibold">{(archivedRatings ? displayTeam.predictiveMetrics.defenseAdj : displayTeam.cbbdRatings?.defense)?.toFixed(1) ?? "—"}</p>
+              <p className="text-base font-semibold">
+                {archivedRatings ? displayTeam.predictiveMetrics.defenseAdj?.toFixed(1) ?? "—"
+                  : formatRankedRating(displayTeam.cbbdRatings?.defense, displayTeam.cbbdRatings?.defenseRank)}
+              </p>
             </div>
           </div>
         </div>

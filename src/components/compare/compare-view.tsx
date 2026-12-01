@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { formatRecord } from "@/lib/format";
+import { formatRankedRating, formatRecord } from "@/lib/format";
 import { getTeamLogoPath, getTeamLogoPlaceholderPath } from "@/lib/team-logo";
 import type { Game } from "@/lib/schema/game";
 import type { BracketState } from "@/lib/schema/bracket";
@@ -1245,7 +1245,8 @@ export function CompareView({
                     metricClass(team, opponent, sideCompareMetrics[0]),
                   )}
                 >
-                  {metricDisplayValue(sideCompareMetrics[0].value(team))}
+                  {archived ? metricDisplayValue(sideCompareMetrics[0].value(team))
+                    : formatRankedRating(team.cbbdRatings?.offense, team.cbbdRatings?.offenseRank)}
                 </p>
               </div>
             </div>
@@ -1260,7 +1261,8 @@ export function CompareView({
                     metricClass(team, opponent, sideCompareMetrics[1]),
                   )}
                 >
-                  {metricDisplayValue(sideCompareMetrics[1].value(team))}
+                  {archived ? metricDisplayValue(sideCompareMetrics[1].value(team))
+                    : formatRankedRating(team.cbbdRatings?.defense, team.cbbdRatings?.defenseRank)}
                 </p>
               </div>
             </div>
