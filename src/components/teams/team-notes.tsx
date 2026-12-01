@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import type { TeamNote } from "@/lib/schema/note";
 import { currentBasketballSeason } from "@/lib/metrics/team-season";
-import { groupTeamNotes } from "@/lib/notes/by-season";
+import { groupTeamNotes, prependTeamNote } from "@/lib/notes/by-season";
 import { cn } from "@/lib/utils";
 
 type TeamNotesProps = {
@@ -17,6 +17,7 @@ type TeamNotesProps = {
   initialNotes: TeamNote[];
   editable?: boolean;
   allowQuickComment?: boolean;
+  onNoteAdded?: (note: TeamNote) => void;
   notesListClassName?: string;
   className?: string;
 };
@@ -26,6 +27,7 @@ export function TeamNotes({
   initialNotes,
   editable = true,
   allowQuickComment = false,
+  onNoteAdded,
   notesListClassName = "space-y-3",
   className,
 }: TeamNotesProps) {
@@ -43,9 +45,7 @@ export function TeamNotes({
   const composerId = useId();
   const previousNotesId = useId();
   const season = currentBasketballSeason();
-  const [visibleNotes, showAddedNote] = useOptimistic(initialNotes, (notes, added: TeamNote) => [
-    added, ...notes.filter((note) => note.id !== added.id),
-  ]);
+  const [visibleNotes, showAddedNote] = useOptimistic(initialNotes, prependTeamNote);
   const { current, previous } = groupTeamNotes(visibleNotes, season);
 
   function toggleComposer() {
@@ -90,11 +90,19 @@ export function TeamNotes({
       setContent("");
       setStatus("Comment added.");
       setComposing(false);
-      if (!editable) requestAnimationFrame(() => commentButton.current?.focus({ preventScroll: true }));
-      startTransition(() => {
-        showAddedNote(note);
-        router.refresh();
-      });
+      if (!editable) {
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body) commentButton.current?.focus({ preventScroll: true });
+        });
+      }
+      if (onNoteAdded) {
+        onNoteAdded(note);
+      } else {
+        startTransition(() => {
+          showAddedNote(note);
+          router.refresh();
+        });
+      }
     } catch {
       setStatus("Failed to save note.");
     } finally {

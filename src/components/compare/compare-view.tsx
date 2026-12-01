@@ -28,6 +28,7 @@ import type { BracketState } from "@/lib/schema/bracket";
 import { teamColorInk } from "@/lib/team-color";
 import { teamTagBadgeClass } from "@/lib/tags";
 import type { TeamNote } from "@/lib/schema/note";
+import { prependTeamNote } from "@/lib/notes/by-season";
 import { cn } from "@/lib/utils";
 import { type Team } from "@/lib/schema/team";
 import { currentBasketballSeason, usesImportedRatings } from "@/lib/metrics/team-season";
@@ -1161,7 +1162,9 @@ export function CompareView({
     const accentColor = teamColorInk(team.teamColor);
 
     return (
-      <div
+      <section
+        key={team.id}
+        aria-label={`${team.name} team sheet`}
         className={cn("h-full min-w-0 space-y-4 rounded-lg border border-t-4 bg-card p-4 shadow-sm", styles.sheet)}
         style={{ borderTopColor: accentColor }}
       >
@@ -1300,7 +1303,7 @@ export function CompareView({
         </div>
 
         <div>
-          {loadingNotesByTeamId[team.id] ? (
+          {loadingNotesByTeamId[team.id] !== false ? (
             <div className="rounded-lg border p-4 text-sm text-muted-foreground">Loading notes...</div>
           ) : (
             <TeamNotes
@@ -1308,13 +1311,22 @@ export function CompareView({
               teamId={team.id}
               initialNotes={notesByTeamId[team.id] ?? []}
               editable={false}
+              allowQuickComment={season === currentBasketballSeason()}
+              onNoteAdded={recordAddedNote}
               className={styles.notes}
               notesListClassName="max-h-72 space-y-3 overflow-y-auto pr-1"
             />
           )}
         </div>
-      </div>
+      </section>
     );
+  }
+
+  function recordAddedNote(note: TeamNote) {
+    setNotesByTeamId((notes) => ({
+      ...notes,
+      [note.teamId]: prependTeamNote(notes[note.teamId] ?? [], note),
+    }));
   }
 
   return (
@@ -1341,7 +1353,7 @@ export function CompareView({
           })}
         </div>
       </div>
-      <TabsContent value="side-by-side" className="min-w-0 space-y-5">
+      <TabsContent value="side-by-side" forceMount hidden={view !== "side-by-side"} className="min-w-0 space-y-5 data-[state=inactive]:hidden">
         {bracketGameId && season ? (
           bettingGame ? (
             <BettingPanel game={bettingGame} teams={teams} loading={isBettingLoading} error={bettingError} />
@@ -1417,13 +1429,11 @@ export function CompareView({
           </section>
         ) : null}
 
-        {teamA && teamB ? (
-          <div className="grid gap-4 md:grid-cols-2">
+        {teamA ? (
+          <div className={cn("grid gap-4", teamB && "md:grid-cols-2")}>
             {teamSheet(teamA, teamB)}
-            {teamSheet(teamB, teamA)}
+            {teamB && teamSheet(teamB, teamA)}
           </div>
-        ) : teamA ? (
-          teamSheet(teamA, null)
         ) : (
           <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">Choose your first team to see its sheet, then add an opponent to compare.</p>
         )}

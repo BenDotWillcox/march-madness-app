@@ -1,5 +1,9 @@
 import type { TeamNote } from "@/lib/schema/note";
 
+export function prependTeamNote(notes: TeamNote[], added: TeamNote) {
+  return [added, ...notes.filter((note) => note.id !== added.id)];
+}
+
 export function groupTeamNotes(notes: TeamNote[], currentSeason: number) {
   const current: TeamNote[] = [];
   const previous = new Map<number, TeamNote[]>();

@@ -79,9 +79,10 @@
   }
   .notes > *, .notes [data-note-history] > * { margin-block: 0; }
   .notes h3 { font-size: .95rem; }
+  .notes > form, .notes > [role="status"] { flex-basis: 100%; min-width: 0; }
   .notes > [data-slot="separator"] { display: none; }
   .notes [data-note-history] { display: contents; }
-  .notes [aria-expanded] { margin-inline-start: auto; }
+  .notes [data-note-history] > button { margin-inline-start: auto; }
   .notes [data-current-notes="populated"], .notes [data-note-history] > div {
     order: 1;
     flex-basis: 100%;
