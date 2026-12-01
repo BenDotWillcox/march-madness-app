@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { startTransition, useId, useOptimistic, useRef, useState, type FormEvent } from "react";
+import { MessageSquarePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ type TeamNotesProps = {
   teamId: string;
   initialNotes: TeamNote[];
   editable?: boolean;
+  allowQuickComment?: boolean;
   notesListClassName?: string;
   className?: string;
 };
@@ -23,6 +25,7 @@ export function TeamNotes({
   teamId,
   initialNotes,
   editable = true,
+  allowQuickComment = false,
   notesListClassName = "space-y-3",
   className,
 }: TeamNotesProps) {
@@ -35,11 +38,27 @@ export function TeamNotes({
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPrevious, setShowPrevious] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const commentButton = useRef<HTMLButtonElement>(null);
+  const composerId = useId();
   const previousNotesId = useId();
   const season = currentBasketballSeason();
-  const { current, previous } = groupTeamNotes(initialNotes, season);
+  const [visibleNotes, showAddedNote] = useOptimistic(initialNotes, (notes, added: TeamNote) => [
+    added, ...notes.filter((note) => note.id !== added.id),
+  ]);
+  const { current, previous } = groupTeamNotes(visibleNotes, season);
 
-  async function addNote() {
+  function toggleComposer() {
+    setStatus("");
+    if (composing) {
+      setAuthor("");
+      setContent("");
+    }
+    setComposing(!composing);
+  }
+
+  async function addNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!author.trim() || !content.trim()) {
       setStatus("Author and note content are required.");
       return;
@@ -56,8 +75,8 @@ export function TeamNotes({
         },
         body: JSON.stringify({
           teamId,
-          author,
-          content,
+          author: author.trim(),
+          content: content.trim(),
         }),
       });
 
@@ -66,10 +85,16 @@ export function TeamNotes({
         return;
       }
 
+      const { note } = await response.json() as { note: TeamNote };
       setAuthor("");
       setContent("");
-      setStatus("Note added.");
-      router.refresh();
+      setStatus("Comment added.");
+      setComposing(false);
+      if (!editable) requestAnimationFrame(() => commentButton.current?.focus({ preventScroll: true }));
+      startTransition(() => {
+        showAddedNote(note);
+        router.refresh();
+      });
     } catch {
       setStatus("Failed to save note.");
     } finally {
@@ -151,15 +176,16 @@ export function TeamNotes({
   }
 
   function renderNote(note: TeamNote) {
+    const editingThisNote = editable && editingNoteId === note.id;
     return (
       <div key={note.id} className="rounded-md border bg-card p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-sm font-medium">
-            {editingNoteId === note.id ? "Editing note" : note.author}
+            {editingThisNote ? "Editing note" : note.author}
           </p>
           {editable ? (
             <div className="flex items-center gap-2">
-              {editingNoteId === note.id ? (
+              {editingThisNote ? (
                 <>
                   <Button type="button" variant="secondary" size="sm" onClick={cancelEditing} disabled={loading}>
                     Cancel
@@ -199,7 +225,7 @@ export function TeamNotes({
             </div>
           ) : null}
         </div>
-        {editingNoteId === note.id ? (
+        {editingThisNote ? (
           <div className="space-y-2">
             <Input
               value={editAuthor}
@@ -226,26 +252,40 @@ export function TeamNotes({
 
   return (
     <div className={cn("space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5", className)}>
-      <h3 className="text-lg font-bold tracking-tight">Notes · {season - 1}–{String(season).slice(-2)}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-bold tracking-tight">Notes · {season - 1}–{String(season).slice(-2)}</h3>
+        {allowQuickComment && !editable && (
+          <Button ref={commentButton} type="button" variant="outline" size="sm"
+            aria-expanded={composing} aria-controls={composing ? composerId : undefined} onClick={toggleComposer} disabled={loading}>
+            {!composing && <MessageSquarePlus aria-hidden="true" />}
+            {composing ? "Cancel" : "Add comment"}
+          </Button>
+        )}
+      </div>
 
-      {editable ? (
-        <div className="space-y-2">
+      {editable || (allowQuickComment && composing) ? (
+        <form id={composerId} aria-label="New comment" className="space-y-2" onSubmit={addNote}>
           <Input
             value={author}
             onChange={(event) => setAuthor(event.target.value)}
             placeholder="Author"
+            aria-label="Author"
+            autoFocus={!editable}
+            required
             disabled={loading}
           />
           <Textarea
             value={content}
             onChange={(event) => setContent(event.target.value)}
-            placeholder="Write note..."
+            placeholder="Write a comment…"
+            aria-label="Comment"
+            required
             disabled={loading}
           />
-          <Button type="button" onClick={addNote} disabled={loading}>
-            Add Note
+          <Button type="submit" disabled={loading}>
+            Post comment
           </Button>
-        </div>
+        </form>
       ) : null}
 
       {status ? <p role="status" className="text-sm text-muted-foreground">{status}</p> : null}

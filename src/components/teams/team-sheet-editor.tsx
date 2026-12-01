@@ -579,7 +579,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
         </div>
       ) : null}
 
-      <TeamNotes key={team.id} teamId={team.id} initialNotes={notes} editable={editing} />
+      <TeamNotes key={team.id} teamId={team.id} initialNotes={notes} editable={editing} allowQuickComment />
     </div>
   );
 }
