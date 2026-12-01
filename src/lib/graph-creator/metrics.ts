@@ -8,6 +8,7 @@ export type GraphMetric = {
   label: string;
   group: string;
   unit: "%" | "rank" | "pts / 100 poss" | "poss / 40 min" | "games";
+  lowerIsBetter: boolean;
   source: "cbbd" | "sheet";
 };
 
@@ -42,9 +43,11 @@ const radarLabels: Record<RadarMetricKey, string> = {
 function metricGroup(
   group: string,
   source: GraphMetric["source"],
-  metrics: [key: string, label: string, unit: GraphMetric["unit"]][],
+  metrics: [key: string, label: string, unit: GraphMetric["unit"], lowerIsBetter?: boolean][],
 ): GraphMetric[] {
-  return metrics.map(([key, label, unit]) => ({ key, label, group, source, unit }));
+  return metrics.map(([key, label, unit, lowerIsBetter = unit === "rank"]) => ({
+    key, label, group, source, unit, lowerIsBetter,
+  }));
 }
 
 const scoringNames = { inPaint: "paint", fastBreak: "fast-break", offTurnovers: "off-turnover" };
@@ -57,6 +60,7 @@ const scoringMetrics = (["offense", "defense"] as const).flatMap(side =>
         side, category, measure, key: [side, category, measure].join("."),
         label: `${prefix} ${scoringNames[category]} ${rate}`, group: "How they score",
         unit: measure === "shares" ? "%" as const : "pts / 100 poss" as const,
+        lowerIsBetter: side === "defense" && measure === "per100",
         source: "cbbd" as const,
       };
     }),
@@ -68,19 +72,19 @@ export const graphMetrics: GraphMetric[] = [
     ["pace", "Pace", "poss / 40 min"],
     ["net", "Adjusted net rating", "pts / 100 poss"],
     ["offense", "Adjusted offensive rating", "pts / 100 poss"],
-    ["defense", "Adjusted defensive rating", "pts / 100 poss"],
+    ["defense", "Adjusted defensive rating", "pts / 100 poss", true],
     ["cbbdRank", "CBBD overall rank", "rank"],
     ["offenseRank", "CBBD offense rank", "rank"],
     ["defenseRank", "CBBD defense rank", "rank"],
   ]),
   ...radarMetricGroups.flatMap(group => group.metrics.map((metric): GraphMetric => ({
     key: metric.key, label: radarLabels[metric.key], group: group.label,
-    unit: "%", source: "cbbd",
+    unit: "%", source: "cbbd", lowerIsBetter: !metric.higherIsBetter,
   }))),
   ...scoringMetrics,
   ...metricGroup("Record", "cbbd", [
     ["wins", "Wins", "games"],
-    ["losses", "Losses", "games"],
+    ["losses", "Losses", "games", true],
     ["winPct", "Win percentage", "%"],
   ]),
   ...metricGroup("Team sheet", "sheet", [
@@ -88,9 +92,9 @@ export const graphMetrics: GraphMetric[] = [
     ["torvikRank", "Torvik rank", "rank"],
     ["wabRank", "Wins Above Bubble rank", "rank"],
     ["kpiRank", "KPI rank", "rank"],
-    ...([1, 2, 3, 4] as const).flatMap((q): [string, string, "games"][] => [
-      [`q${q}Wins`, `Q${q} wins`, "games"],
-      [`q${q}Losses`, `Q${q} losses`, "games"],
+    ...([1, 2, 3, 4] as const).flatMap((q): [string, string, "games", boolean][] => [
+      [`q${q}Wins`, `Q${q} wins`, "games", false],
+      [`q${q}Losses`, `Q${q} losses`, "games", true],
     ]),
   ]),
 ];

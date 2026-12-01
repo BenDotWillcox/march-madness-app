@@ -24,7 +24,12 @@ function axisScale(values: number[], tickCount: number, metric: GraphMetric) {
   for (let i = Math.ceil(low / step); i <= Math.floor(high / step); i++) {
     ticks.push(Number((i * step).toPrecision(12)));
   }
-  return { low, high, ticks };
+  if (metric.unit === "rank" && low === 1 && ticks[0] !== 1) ticks.unshift(1);
+  function fraction(value: number) {
+    const ascending = (value - low) / (high - low);
+    return metric.lowerIsBetter ? 1 - ascending : ascending;
+  }
+  return { ticks, fraction };
 }
 
 function TeamMark({ point, x, y, size, selected }: { point: GraphPoint; x: number; y: number; size: number; selected: boolean }) {
@@ -44,9 +49,10 @@ function TeamMark({ point, x, y, size, selected }: { point: GraphPoint; x: numbe
 }
 
 function axisTitleLines(metric: GraphMetric, width: number, compact: boolean) {
-  const label = metric.unit === "rank" && /rank/i.test(metric.label) ? metric.label
+  const nameWithUnit = metric.unit === "rank" && /rank/i.test(metric.label) ? metric.label
     : metric.label.endsWith("points per 100") ? metric.label + " possessions"
     : `${metric.label} (${metric.unit})`;
+  const label = metric.lowerIsBetter ? nameWithUnit + " · lower is better" : nameWithUnit;
   if (label.length * (compact ? 6.6 : 7.4) <= width) return [label];
   const words = label.split(" ");
   let split = 1;
@@ -85,7 +91,9 @@ export function ScatterPlot({ points, xMetric, yMetric }: { points: GraphPoint[]
     if (!points.length) return null;
     const compact = size.width < 500;
     const yTitle = axisTitleLines(yMetric, size.height - 83, compact);
-    const left = (compact ? 47 : 65) + (yTitle.length - 1) * 14, right = size.width - (compact ? 13 : 22);
+    const rankGutter = compact && yMetric.unit === "rank" ? 12 : 0;
+    const left = (compact ? 47 : 65) + rankGutter + (yTitle.length - 1) * 14;
+    const right = size.width - (compact ? 13 : 22);
     const xTitle = axisTitleLines(xMetric, right - left, compact);
     const top = compact ? 13 : 18, bottom = size.height - (compact ? 49 : 54) - (xTitle.length - 1) * 14;
     const width = Math.max(1, right - left), height = Math.max(1, bottom - top);
@@ -93,8 +101,8 @@ export function ScatterPlot({ points, xMetric, yMetric }: { points: GraphPoint[]
     const yScale = axisScale(points.map(p => p.y), Math.min(8, Math.max(3, Math.floor(height / 50))), yMetric);
     const marker = Math.min(compact ? 24 : 33, Math.max(8, Math.sqrt(width * height / points.length) * .49));
     const inset = marker / 2 + 2;
-    const px = (v: number) => left + inset + (v - xScale.low) / (xScale.high - xScale.low) * (width - inset * 2);
-    const py = (v: number) => bottom - inset - (v - yScale.low) / (yScale.high - yScale.low) * (height - inset * 2);
+    const px = (v: number) => left + inset + xScale.fraction(v) * (width - inset * 2);
+    const py = (v: number) => bottom - inset - yScale.fraction(v) * (height - inset * 2);
     return { left, right, top, bottom, marker, px, py, xScale, yScale, xTitle, yTitle };
   }, [points, xMetric, yMetric, size]);
 
@@ -119,14 +127,14 @@ export function ScatterPlot({ points, xMetric, yMetric }: { points: GraphPoint[]
           onPointerLeave={() => setHoverId("")}
           onClick={e => { setPinnedId(hit(e.currentTarget, e.clientX, e.clientY)); setHoverId(""); }}>
           <title>{`${yMetric.label} versus ${xMetric.label} for ${points.length} teams`}</title>
-          <desc>Choose a team below the chart to read its values.</desc>
+          <desc>{`${xMetric.label} ${xMetric.lowerIsBetter ? "decreases" : "increases"} to the right. ${yMetric.label} ${yMetric.lowerIsBetter ? "decreases" : "increases"} toward the top. Choose a team below the chart to read its values.`}</desc>
           {layout.xScale.ticks.map(tick => <g key={tick}>
             <line x1={layout.px(tick)} x2={layout.px(tick)} y1={layout.top} y2={layout.bottom} className={tick === 0 ? styles.zero : styles.grid} />
-            <text x={layout.px(tick)} y={layout.bottom + 18} textAnchor="middle" className={styles.tick}>{tick}</text>
+            <text x={layout.px(tick)} y={layout.bottom + 18} textAnchor="middle" className={styles.tick}>{xMetric.unit === "rank" ? `#${tick}` : tick}</text>
           </g>)}
           {layout.yScale.ticks.map(tick => <g key={tick}>
             <line x1={layout.left} x2={layout.right} y1={layout.py(tick)} y2={layout.py(tick)} className={tick === 0 ? styles.zero : styles.grid} />
-            <text x={layout.left - 8} y={layout.py(tick)} dy=".32em" textAnchor="end" className={styles.tick}>{tick}</text>
+            <text x={layout.left - 8} y={layout.py(tick)} dy=".32em" textAnchor="end" className={styles.tick}>{yMetric.unit === "rank" ? `#${tick}` : tick}</text>
           </g>)}
           <path d={`M${layout.left} ${layout.top}V${layout.bottom}H${layout.right}`} className={styles.axes} />
           <text transform={`translate(${(layout.left + layout.right) / 2} ${size.height - 7 - (layout.xTitle.length - 1) * 14})`} textAnchor="middle" className={styles.axisTitle}>
