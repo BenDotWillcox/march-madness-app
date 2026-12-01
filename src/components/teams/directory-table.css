@@ -17,7 +17,7 @@
 
 .directory-table {
   --section-rule: #b9b6a9;
-  --team-column-width: 15rem;
+  --team-column-width: 13.5rem;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -178,13 +178,14 @@
 .directory-table tbody [data-team-column] > span {
   max-width: 100%;
   vertical-align: middle;
-  white-space: normal;
   line-height: 1.2;
-  overflow-wrap: anywhere;
 }
 
 .directory-table tbody [data-team-column] > span > span {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (min-width: 64rem) {
@@ -204,7 +205,7 @@
 }
 
 @media (max-width: 640px) {
-  .directory-table { --team-column-width: clamp(8rem, 36vw, 10rem); }
+  .directory-table { --team-column-width: clamp(7.25rem, 32vw, 9rem); }
   .directory-table tbody [data-team-column], .directory-table .directory-labels [data-team-column] {
     padding-inline-start: .65rem;
   }
@@ -235,6 +236,6 @@
   .directory-table[data-view="predictive"] { min-width: 33rem; }
   .directory-table[data-view="quad"] { min-width: 19rem; }
   .directory-table[data-view="profile"] col { width: auto !important; }
-  .directory-table[data-view="profile"] col:first-child { width: 40% !important; }
+  .directory-table[data-view="profile"] col:first-child { width: 36% !important; }
   .directory-table[data-view="profile"] col:last-child { width: 23% !important; }
 }

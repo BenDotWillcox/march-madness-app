@@ -61,8 +61,8 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
     id: "predictive", label: "Predictive rankings",
     columns: [
       { label: "NET", sortKey: "net", width: "3.75rem", source: "net", value: (t) => t.predictiveMetrics.netRanking },
-      { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => t.cbbdRatings?.rank },
       { label: "Torvik", sortKey: "torvik", width: "4.375rem", source: "torvik", value: (t) => t.predictiveMetrics.bartTorvikRank },
+      { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => t.cbbdRatings?.rank },
       { label: "CBBD Adj O", description: "Adjusted points scored per 100 possessions", sortKey: "offense", width: "6.25rem", source: "cbbd", value: (t) => t.cbbdRatings?.offense?.toFixed(1) },
       { label: "CBBD Adj D", description: "Adjusted points allowed per 100 possessions", sortKey: "defense", width: "6.25rem", source: "cbbd", value: (t) => t.cbbdRatings?.defense?.toFixed(1) },
     ],
@@ -101,7 +101,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const mobile = useMobileLayout();
-  const [mobileGroup, setMobileGroup] = useState("profile");
+  const [mobileGroup, setMobileGroup] = useState("all");
   const groupId = mobile ? mobileGroup : "all";
   const visibleGroups = useMemo(() => {
     if (groupId === "all") return groups;
@@ -324,6 +324,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
                   data-group={column.group}
                   data-group-start={column.startsGroup || undefined}
                   data-team-column={column.sortKey === "name" || undefined}
+                  title={column.sortKey === "name" ? team.name : undefined}
                 >
                   {column.value(team) ?? "-"}
                 </TableCell>
