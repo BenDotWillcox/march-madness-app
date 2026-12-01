@@ -16,3 +16,8 @@
 .table [aria-sort] .sortArrow { color: #214e35; }
 .table tr[data-starter] { --row-bg: #dfefdc; }
 .table tr[data-starter] th[scope="row"] { box-shadow: inset 3px 0 #63936b; }
+
+@media (min-width: 64rem) {
+  .table tbody :is(th, td) { padding: .35rem .5rem; }
+  .player { display: flex; align-items: baseline; flex-wrap: wrap; gap: .125rem .625rem; }
+}

@@ -19,6 +19,7 @@ import {
 } from "@/lib/metrics/rating-normalization";
 import type { Team } from "@/lib/schema/team";
 import { teamColorInk } from "@/lib/team-color";
+import styles from "./compare-desktop.module.css";
 
 type DirectCompareRadarProps = {
   teams: Team[];
@@ -179,7 +180,7 @@ export function DirectCompareRadar({ teams, teamA, teamB }: DirectCompareRadarPr
   const chartData = mode === "counterpart" ? counterpartData : likeForLikeData;
 
   return (
-    <section data-court-surface aria-label="Direct team radar comparison" className="min-w-0 space-y-4 rounded-lg border bg-card p-3 sm:p-5">
+    <section data-court-surface aria-label="Direct team radar comparison" className={`min-w-0 space-y-4 rounded-lg border bg-card p-3 sm:p-5 ${styles.direct}`}>
       <header className="space-y-3">
         <h2 className="text-xl font-semibold tracking-tight">Team radar comparison</h2>
         <div className="space-y-2">
@@ -223,7 +224,7 @@ export function DirectCompareRadar({ teams, teamA, teamB }: DirectCompareRadarPr
           </span>
         </div>
 
-        <div className="h-[clamp(20rem,62vh,40rem)] w-full min-w-0">
+        <div className={`h-[clamp(20rem,62vh,40rem)] w-full min-w-0 ${styles.radar}`}>
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={chartData} outerRadius="70%" margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
               <PolarGrid stroke="var(--border)" />

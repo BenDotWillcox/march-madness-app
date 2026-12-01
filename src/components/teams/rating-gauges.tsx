@@ -83,7 +83,7 @@ export function RatingGauges({ team, teams, opponent = null, season, className }
           } satisfies ChartConfig;
 
           return (
-            <div key={metric.key} className="rounded-md border p-2">
+            <div key={metric.key} data-gauge-card="" className="rounded-md border p-2">
               <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
                 <p className="font-medium text-muted-foreground">{label}</p>
                 {rank ? (
@@ -169,7 +169,7 @@ export function RatingGauges({ team, teams, opponent = null, season, className }
           return (
             <div key={group.key} className="rounded-md border p-2">
               <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">{group.label}</p>
-              <ChartContainer config={radarConfig} className="h-44 w-full">
+              <ChartContainer config={radarConfig} className="h-[var(--team-radar-height,11rem)] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <RadarChart data={radarData} outerRadius="72%">
                     <PolarGrid stroke="var(--border)" />

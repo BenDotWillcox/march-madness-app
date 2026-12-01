@@ -1,0 +1,127 @@
+.toolbar { display: contents; }
+
+@media (min-width: 64rem) {
+  .compare[data-slot="tabs"] { gap: .5rem; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+  }
+  .toolbar > [role="tablist"] { flex: 1 1 28rem; width: auto; }
+  .compare .toolbar [role="tab"] { min-height: 2rem; padding-block: .25rem; }
+  .pickers { gap: .35rem; }
+  .pickers button { max-width: 13rem; white-space: normal; height: auto; min-height: 2rem; }
+
+  .direct { padding: .75rem; }
+  .direct > header, .direct > header > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem 1rem;
+  }
+  .direct > header { justify-content: space-between; }
+  .direct > header > *, .direct > header > div > * { margin-block: 0; }
+  .direct > div { padding: .5rem; }
+  .direct > *, .direct > div > * { margin-block: 0 .45rem; }
+  .direct > :last-child, .direct > div > :last-child { margin-bottom: 0; }
+  .radar { height: clamp(20rem, calc(100dvh - 22rem), 40rem); }
+}
+
+/* Each team needs enough width for four metric groups to share a row. */
+@media (min-width: 72rem) {
+  .sheet, .overview {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+  }
+  .sheet { padding: .625rem; }
+  .sheet > *, .overview > *, .identity > *, .core > *, .quads > * { margin-block: 0; }
+  .identityRow { align-items: center; gap: .5rem; }
+  .identity { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .55rem; min-width: 0; }
+  .identity h3 { line-height: 1.15; }
+  .teamActions { flex-direction: row; align-items: center; gap: .125rem; }
+  .teamActions button { padding-inline: .375rem; }
+
+  .ratings { --team-radar-height: clamp(7.5rem, 14dvh, 9.5rem); padding: .375rem; }
+  .ratings > p { margin-bottom: .25rem; }
+  .ratings > div { gap: .35rem; }
+  .ratings > div + div { margin-top: .35rem; }
+  .ratings > div > div { padding: .25rem; min-width: 0; }
+  .ratings > div > div > :first-child { margin-bottom: .125rem; }
+
+  .core {
+    display: grid;
+    grid-template-columns: minmax(0,1.65fr) minmax(0,1.15fr) repeat(2,minmax(0,1fr));
+    gap: .3rem;
+  }
+  .core h4 { grid-column: 1 / -1; }
+  .secondaryMetrics { display: contents; }
+  .core > div, .secondaryMetrics > div { padding: .3rem; }
+  .core > div > div, .secondaryMetrics > div > div { margin-top: .15rem; gap: .25rem; }
+  .core p { margin-block: 0; }
+  .core [class~="text-xs"] { line-height: .9rem; }
+  .core [class~="text-base"] { font-size: .95rem; line-height: 1.15rem; }
+
+  .quads { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .quads > div { flex: 1 1 15rem; gap: .3rem; }
+  .quads > div > div { display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .25rem; }
+  .quads > div > div > p:last-child { font-size: .95rem; line-height: 1.15; }
+
+  .notes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .6rem;
+    padding: .375rem .5rem;
+  }
+  .notes > *, .notes [data-note-history] > * { margin-block: 0; }
+  .notes h3 { font-size: .95rem; }
+  .notes > [data-slot="separator"] { display: none; }
+  .notes [data-note-history] { display: contents; }
+  .notes [aria-expanded] { margin-inline-start: auto; }
+  .notes [data-current-notes="populated"], .notes [data-note-history] > div {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .notes [data-note-history] > div { order: 2; }
+}
+
+/* A short desktop window can put the reading beside its gauge to recover a row. */
+@media (min-width: 72rem) and (max-height: 47rem) {
+  .compare[data-slot="tabs"] { gap: .25rem; }
+  .sheet { padding: .375rem; gap: .2rem; }
+  .overview { gap: .2rem; }
+  .ratings { --team-radar-height: 6.75rem; padding: .25rem; }
+  .ratings [data-gauge-card] {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-content: center;
+    column-gap: .125rem;
+  }
+  .ratings [data-gauge-card] > :first-child {
+    grid-column: 2;
+    flex-wrap: wrap;
+    justify-content: start;
+    gap: .125rem;
+    line-height: .75rem;
+  }
+  .ratings [data-gauge-card] > :last-child { display: contents; }
+  .ratings [data-gauge-card] > :last-child > :first-child {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .ratings [data-gauge-card] > :last-child > :last-child { grid-column: 2; grid-row: 2; }
+  .ratings [data-gauge-card] > :last-child p { line-height: 1.12; }
+  .core { gap: .125rem; }
+  .core > div, .secondaryMetrics > div { padding: .1875rem; }
+  .sheet h4 { line-height: 1.1; }
+}
+
+@media (min-width: 72rem) and (max-height: 43.75rem) {
+  :global(.court-shell):has(.compare) { --court-header-height: 3rem; }
+  :global(.court-masthead):has(+ .compare) { min-height: 2.375rem; padding-block: 0; }
+  .compare .toolbar > [role="tablist"] { padding-block: .125rem; }
+  .compare .toolbar [role="tab"] { min-height: 1.875rem; }
+}

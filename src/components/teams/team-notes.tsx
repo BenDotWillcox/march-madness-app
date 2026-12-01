@@ -9,12 +9,14 @@ import { Separator } from "@/components/ui/separator";
 import type { TeamNote } from "@/lib/schema/note";
 import { currentBasketballSeason } from "@/lib/metrics/team-season";
 import { groupTeamNotes } from "@/lib/notes/by-season";
+import { cn } from "@/lib/utils";
 
 type TeamNotesProps = {
   teamId: string;
   initialNotes: TeamNote[];
   editable?: boolean;
   notesListClassName?: string;
+  className?: string;
 };
 
 export function TeamNotes({
@@ -22,6 +24,7 @@ export function TeamNotes({
   initialNotes,
   editable = true,
   notesListClassName = "space-y-3",
+  className,
 }: TeamNotesProps) {
   const router = useRouter();
   const [author, setAuthor] = useState("");
@@ -222,7 +225,7 @@ export function TeamNotes({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5">
+    <div className={cn("space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-5", className)}>
       <h3 className="text-lg font-bold tracking-tight">Notes · {season - 1}–{String(season).slice(-2)}</h3>
 
       {editable ? (
@@ -249,13 +252,13 @@ export function TeamNotes({
 
       <Separator />
 
-      <div className={notesListClassName}>
+      <div data-current-notes={current.length ? "populated" : "empty"} className={notesListClassName}>
         {current.length ? current.map(renderNote) : (
           <p className="text-sm text-muted-foreground">No notes this season yet.</p>
         )}
       </div>
       {previous.length > 0 && (
-        <div className="space-y-3">
+        <div data-note-history="" className="space-y-3">
           <Button
             type="button"
             variant="outline"

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TeamSheetEditor } from "@/components/teams/team-sheet-editor";
+import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { Button } from "@/components/ui/button";
 import { teamRepo } from "@/lib/data/team-repo";
 import { loadTeamScouting } from "@/lib/data/team-scouting";
@@ -46,8 +47,10 @@ export default async function TeamPage({ params, searchParams }: TeamPageProps) 
       <div className="court-masthead" data-court-surface>
         <div>
           <p className="court-kicker">{season - 1}–{String(season).slice(-2)} {archived ? "Division I archive" : "season"} <span>/</span> Team sheet</p>
-          <h1 className="court-title">{team.name}</h1>
-          <p className="court-deck">{team.conference}</p>
+          <h1 className="court-title">
+            <TeamNameWithLogo teamName={team.name} logoSize={34} className="[&>img]:hidden lg:[&>img]:block" />
+          </h1>
+          <p className="court-deck lg:hidden">{team.conference}</p>
         </div>
 
         {otherTeam ? (

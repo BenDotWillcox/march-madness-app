@@ -265,6 +265,22 @@
   .directory-count { color: var(--muted-foreground); white-space: nowrap; letter-spacing: .06em; }
   .directory-count strong { color: var(--foreground); font-size: .84rem; }
 
+  @media (min-width: 64rem) {
+    .court-shell { --court-header-height: 3.5625rem; }
+    .court-header-inner { min-height: calc(var(--court-header-height) - 1px); }
+    .court-main { padding-bottom: .75rem; }
+    .court-masthead {
+      min-height: 3.5rem;
+      align-items: center;
+      padding-block: .5rem;
+      gap: .5rem 1rem;
+    }
+    .court-masthead > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; }
+    .court-title { order: -1; margin: 0; font-size: clamp(2rem, 2.5vw, 2.5rem); }
+    .court-deck { font-size: .86rem; }
+    .directory-toolbar { padding: .5rem .8rem; }
+  }
+
   @media (max-width: 640px) {
     .court-header-inner, .court-main, .court-main-wide { width: calc(100% - 1.75rem); }
     .court-header-inner { min-height: 3.8rem; gap: .2rem; }

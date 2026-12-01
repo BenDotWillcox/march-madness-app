@@ -266,20 +266,20 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, s
 
   return (
     <div
-      className="space-y-6 rounded-lg border border-t-4 bg-card p-4 shadow-sm sm:p-6"
+      className="space-y-6 rounded-lg border border-t-4 bg-card p-4 shadow-sm sm:p-6 lg:space-y-3 lg:p-3"
       style={{ borderTopColor: accentColor }}
     >
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-3">
+          <div className="min-w-0 flex-1 space-y-3 lg:space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             {seed.trim() ? <Badge variant="secondary">Seed {seed.trim()}</Badge> : null}
-            <h2 className="text-4xl font-bold tracking-tight md:text-5xl">
+            <h2 className="text-4xl font-bold tracking-tight md:text-5xl lg:hidden">
               <TeamNameWithLogo teamName={team.name} logoSize={42} />
             </h2>
-            <h4 className="text-lg font-medium text-muted-foreground md:text-xl">
+            <p className="text-lg font-medium text-muted-foreground md:text-xl lg:text-base">
               <span className="font-bold">{conference}</span> • <span className="font-bold">{snapshot?.record.wins ?? wins}-{snapshot?.record.losses ?? losses}</span>
-            </h4>
+            </p>
             {!editing && homeCityState.trim() ? (
               <p className="text-sm text-muted-foreground">
                 Home Base: <span className="font-medium text-foreground">{homeCityState.trim()}</span>

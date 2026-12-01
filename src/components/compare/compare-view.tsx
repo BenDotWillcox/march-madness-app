@@ -10,6 +10,7 @@ import { LineupWorkspace } from "@/components/teams/lineup-workspace";
 import { DirectCompareRadar } from "@/components/compare/direct-compare-radar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import tabStyles from "@/components/ui/court-tabs.module.css";
+import styles from "./compare-desktop.module.css";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -1157,12 +1158,12 @@ export function CompareView({
 
     return (
       <div
-        className="h-full min-w-0 space-y-4 rounded-lg border border-t-4 bg-card p-4 shadow-sm"
+        className={cn("h-full min-w-0 space-y-4 rounded-lg border border-t-4 bg-card p-4 shadow-sm", styles.sheet)}
         style={{ borderTopColor: accentColor }}
       >
-        <div className="space-y-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-2">
+        <div className={cn("space-y-3", styles.overview)}>
+          <div className={cn("flex items-start justify-between gap-3", styles.identityRow)}>
+            <div className={cn("space-y-2", styles.identity)}>
             <div className="flex flex-wrap items-center gap-2">
               {team.seed ? <Badge variant="secondary">Seed {team.seed}</Badge> : null}
               <h3 className="text-2xl font-bold tracking-tight">
@@ -1191,7 +1192,7 @@ export function CompareView({
             ) : null}
             </div>
 
-            <div className="flex flex-col items-end gap-2">
+            <div className={cn("flex flex-col items-end gap-2", styles.teamActions)}>
               <Button type="button" variant="outline" size="sm" onClick={() => openPicker(side)}>
                 Change Team
               </Button>
@@ -1208,10 +1209,10 @@ export function CompareView({
             </div>
           </div>
 
-          <RatingGauges team={team} teams={teams} opponent={opponent} season={season} />
+          <RatingGauges team={team} teams={teams} opponent={opponent} season={season} className={styles.ratings} />
         </div>
 
-        <div className="space-y-3">
+        <div className={cn("space-y-3", styles.core)}>
           <h4 className="text-base font-semibold">Core Metrics</h4>
           <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Predictive</p>
@@ -1230,7 +1231,7 @@ export function CompareView({
               </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className={cn("grid gap-3 md:grid-cols-3", styles.secondaryMetrics)}>
             <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Resume</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -1280,7 +1281,7 @@ export function CompareView({
           </div>
         </div>
 
-        <div className="space-y-3">
+        <div className={cn("space-y-3", styles.quads)}>
           <h4 className="text-base font-semibold">Quad Records</h4>
           <div className="grid gap-2 sm:grid-cols-4">
             <div className="rounded-md border p-3 text-center">
@@ -1319,6 +1320,7 @@ export function CompareView({
               teamId={team.id}
               initialNotes={notesByTeamId[team.id] ?? []}
               editable={false}
+              className={styles.notes}
               notesListClassName="max-h-72 space-y-3 overflow-y-auto pr-1"
             />
           )}
@@ -1328,22 +1330,24 @@ export function CompareView({
   }
 
   return (
-    <Tabs value={view} onValueChange={setView} className={tabStyles.tabs}>
-      <TabsList className={tabStyles.tabList} aria-label="Comparison view">
-        <TabsTrigger value="side-by-side">Side by Side</TabsTrigger>
-        <TabsTrigger value="direct" disabled={!teamA || !teamB}>Compare Directly</TabsTrigger>
-        <TabsTrigger value="lineups" disabled={!teamA || !teamB}>Compare lineups</TabsTrigger>
-      </TabsList>
-      {view !== "side-by-side" && teamA && teamB && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Matchup teams">
-          {([["left", teamA], ["right", teamB]] as const).map(([slot, team]) => (
-            <Button key={slot} type="button" variant="outline" size="sm"
-              aria-label={`Change ${team.name}`} onClick={() => openPicker(slot)}>
-              <TeamNameWithLogo teamName={team.name} /><ChevronDown aria-hidden="true" />
-            </Button>
-          ))}
-        </div>
-      )}
+    <Tabs value={view} onValueChange={setView} className={cn(tabStyles.tabs, styles.compare)}>
+      <div className={styles.toolbar}>
+        <TabsList className={tabStyles.tabList} aria-label="Comparison view">
+          <TabsTrigger value="side-by-side">Side by Side</TabsTrigger>
+          <TabsTrigger value="direct" disabled={!teamA || !teamB}>Compare Directly</TabsTrigger>
+          <TabsTrigger value="lineups" disabled={!teamA || !teamB}>Compare lineups</TabsTrigger>
+        </TabsList>
+        {view !== "side-by-side" && teamA && teamB && (
+          <div className={cn("flex flex-wrap items-center gap-2", styles.pickers)} role="group" aria-label="Matchup teams">
+            {([["left", teamA], ["right", teamB]] as const).map(([slot, team]) => (
+              <Button key={slot} type="button" variant="outline" size="sm"
+                aria-label={`Change ${team.name}`} onClick={() => openPicker(slot)}>
+                <TeamNameWithLogo teamName={team.name} /><ChevronDown aria-hidden="true" />
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
       <TabsContent value="side-by-side" className="min-w-0 space-y-5">
         {bracketGameId && season ? (
           bettingGame ? (

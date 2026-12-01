@@ -1,3 +1,5 @@
+"use client";
+
 import { getTeamLogoPath, getTeamLogoPlaceholderPath } from "@/lib/team-logo";
 
 type TeamNameWithLogoProps = {

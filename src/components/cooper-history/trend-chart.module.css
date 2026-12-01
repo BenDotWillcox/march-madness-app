@@ -43,3 +43,8 @@
 .readout li > span { overflow-wrap: anywhere; }
 .readout strong { color: #193e2e; font-size: .8rem; }
 .empty { margin: 1.5rem 0 .25rem; color: #526052; font-size: .92rem; }
+
+@media (min-width: 1100px) {
+  .panel { padding: 1rem; }
+  .plot { height: clamp(18rem, 45dvh, 25rem); }
+}

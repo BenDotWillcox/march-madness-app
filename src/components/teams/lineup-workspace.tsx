@@ -92,26 +92,30 @@ export function LineupWorkspace({ team, opponent, season, activeSeason, initial,
   }) : null;
 
   return <section className={styles.workspace} aria-label={opponent ? "Lineup matchup" : "Five-player lineups"}>
-    {board.length > 0 && <LineupCourt teams={board} />}
-    {sides.map(({ team: t, state }) => state.status && (
-      <p className={styles.status} key={t.id} role="status">
-        {opponent && <strong>{t.name} · </strong>}{state.status}
-        {state.failed && <button type="button" onClick={state.retry}>Retry</button>}
-      </p>
-    ))}
-    {opponent && <div className={styles.teamSwitch} role="group" aria-label="Choose a team’s lineup table">
-      {sides.map(({ team: t }, index) => <button type="button" key={t.id} aria-pressed={t.id === shown.team.id}
-        onClick={() => setSide(index === 0 ? "home" : "away")}>{t.name}</button>)}
-    </div>}
-    {shown.state.units?.length && shown.state.selected ? <>
-      <div className={styles.tableHeader}>
-        <p>{shown.state.units.length} recorded lineups{date && ` · Updated ${date}`}</p>
-        <LineupShortcuts units={shown.state.units} selected={shown.state.selected} select={shown.state.select} />
+    <div className={styles.lineups} data-with-court={board.length > 0 || undefined}>
+      {board.length > 0 && <LineupCourt teams={board} />}
+      <div className={styles.details}>
+        {sides.map(({ team: t, state }) => state.status && (
+          <p className={styles.status} key={t.id} role="status">
+            {opponent && <strong>{t.name} · </strong>}{state.status}
+            {state.failed && <button type="button" onClick={state.retry}>Retry</button>}
+          </p>
+        ))}
+        {opponent && <div className={styles.teamSwitch} role="group" aria-label="Choose a team’s lineup table">
+          {sides.map(({ team: t }, index) => <button type="button" key={t.id} aria-pressed={t.id === shown.team.id}
+            onClick={() => setSide(index === 0 ? "home" : "away")}>{t.name}</button>)}
+        </div>}
+        {shown.state.units?.length && shown.state.selected ? <>
+          <div className={styles.tableHeader}>
+            <p>{shown.state.units.length} recorded lineups{date && ` · Updated ${date}`}</p>
+            <LineupShortcuts units={shown.state.units} selected={shown.state.selected} select={shown.state.select} />
+          </div>
+          <LineupTable key={shown.team.id} units={shown.state.units} selectedId={shown.state.selected.id}
+            minimumPossessions={minimumPossessions} onMinimumChange={setMinimumPossessions}
+            onSelect={shown.state.select} teamName={opponent ? shown.team.name : undefined} />
+        </> : null}
       </div>
-      <LineupTable key={shown.team.id} units={shown.state.units} selectedId={shown.state.selected.id}
-        minimumPossessions={minimumPossessions} onMinimumChange={setMinimumPossessions}
-        onSelect={shown.state.select} teamName={opponent ? shown.team.name : undefined} />
-    </> : null}
+    </div>
     {(shown.state.units != null || baseline) && <LineupVersatility key={shown.team.id}
       units={shown.state.units ?? []} league={baseline} onSelect={shown.state.select} />}
   </section>;

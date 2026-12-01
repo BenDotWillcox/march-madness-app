@@ -43,7 +43,7 @@ function Mark({ children, label, tip }: { children: ReactNode; label: string; ti
 function PlayerName({ player, starterTip }: { player: RotationPlayer; starterTip: string }) {
   const height = player.heightInches;
   return (
-    <>
+    <div className={rotationStyles.player}>
       <div className={styles.playerName}>
         <span>{player.name}</span>
         {player.isNew && <Mark label={player.name + ", new this season"} tip="New to this team since last season’s roster.">*</Mark>}
@@ -54,7 +54,7 @@ function PlayerName({ player, starterTip }: { player: RotationPlayer; starterTip
         {[player.jersey && "#" + player.jersey, player.position, height != null && `${Math.floor(height / 12)}′ ${height % 12}″`].filter(Boolean).join(" · ")}
         {player.isStarter && <Mark label={player.name + ", starter"} tip={starterTip}>Starter</Mark>}
       </div>
-    </>
+    </div>
   );
 }
 

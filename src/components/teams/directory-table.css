@@ -187,6 +187,22 @@
   min-width: 0;
 }
 
+@media (min-width: 64rem) {
+  .directory-table tbody tr { height: 2.375rem; }
+  .directory-table tbody td { padding-block: .1875rem; }
+}
+
+@media screen and (min-width: 64rem) and (min-height: 36rem) {
+  .court-layout:has(> .directory-panel) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: calc(100dvh - var(--court-header-height) - .75rem);
+  }
+  .directory-panel { display: flex; flex-direction: column; min-height: 0; }
+  .directory-toolbar { flex: none; }
+  .directory-scroll { flex: 1; min-height: 0; max-height: none; }
+}
+
 @media (max-width: 640px) {
   .directory-table { --team-column-width: clamp(8rem, 36vw, 10rem); }
   .directory-table tbody [data-team-column], .directory-table .directory-labels [data-team-column] {
