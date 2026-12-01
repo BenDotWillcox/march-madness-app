@@ -14,30 +14,39 @@ const positionSlots: Record<string, number[]> = {
   G: [0, 1], GUARD: [0, 1], WING: [1, 2], F: [2, 3], FORWARD: [2, 3],
 };
 
-// Five players have only 120 possible arrangements. Score the whole lineup so
-// a generic guard cannot take the only explicit point guard's spot.
+// Complete position data chooses the groups. Within groups, and whenever the
+// five cannot form a traditional lineup, the shorter player takes the lower spot.
 export function assignCourtPositions(players: CourtPlayer[]) {
   if (players.length !== courtSpots.length) return [];
   const ranked = players.map((player) => {
     const tokens = (player.position ?? "").toUpperCase().split(/[-/,;&–]/);
     const slots = [...new Set(tokens.flatMap(token => positionSlots[token.replace(/\s/g, "")] ?? []))];
-    const typicalHeight = slots.length ? 74 + 2 * slots.reduce((sum, slot) => sum + slot, 0) / slots.length : 78;
-    return { player, slots, height: player.heightInches ?? typicalHeight };
-  }).sort((a, b) => a.height - b.height || a.player.id - b.player.id);
+    // Broad labels use the midpoint of their roles, e.g. Guard = 1.5.
+    const positionNumber = slots.length
+      ? 1 + slots.reduce((sum, slot) => sum + slot, 0) / slots.length
+      : null;
+    // Preserve the existing height estimate only when the roster lacks a measurement.
+    const height = player.heightInches ?? (positionNumber === null ? 78 : 72 + 2 * positionNumber);
+    const groups = slots.map(slot => slot < 2 ? "guard" : slot < 4 ? "forward" : "center");
+    return { player, height, positionNumber, groups };
+  }).sort((a, b) => a.height - b.height
+    || (a.positionNumber ?? 6) - (b.positionNumber ?? 6)
+    || a.player.id - b.player.id);
 
-  let lowest = Infinity;
-  let best: number[] = [];
-  function assign(order: number[], total: number) {
-    if (total >= lowest) return;
-    const role = order.length;
-    if (role === courtSpots.length) { lowest = total; best = order; return; }
-    ranked.forEach(({ slots }, index) => {
-      if (order.includes(index)) return;
-      const distance = slots.length ? Math.min(...slots.map(slot => Math.abs(role - slot))) : 0;
-      const cost = distance * (slots.length === 1 ? 1000 : 100) + (role - index) ** 2;
-      assign([...order, index], total + cost);
-    });
+  const traditional = ["guard", "guard", "forward", "forward", "center"] as const;
+  type RankedPlayer = (typeof ranked)[number];
+  // A G/F or F/C may fit either group. Try players in height order and keep an
+  // assignment only if the entire five fits, including a listed center.
+  function fitGroups(remaining: RankedPlayer[], depth: number): RankedPlayer[] | null {
+    if (!remaining.length) return [];
+    for (const candidate of remaining) {
+      if (!candidate.groups.includes(traditional[depth])) continue;
+      const rest = fitGroups(remaining.filter(p => p !== candidate), depth + 1);
+      if (rest) return [candidate, ...rest];
+    }
+    return null;
   }
-  assign([], 0);
-  return best.map((playerIndex, role) => ({ player: ranked[playerIndex].player, ...courtSpots[role] }));
+
+  const ordered = ranked.every(p => p.groups.length) ? fitGroups(ranked, 0) ?? ranked : ranked;
+  return ordered.map(({ player }, slot) => ({ player, ...courtSpots[slot] }));
 }
