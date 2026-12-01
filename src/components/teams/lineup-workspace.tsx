@@ -80,6 +80,7 @@ export function LineupWorkspace({ team, opponent, season, activeSeason, initial,
   const home = useTeamLineups(team.id, season, activeSeason, initial);
   const away = useTeamLineups(opponent?.id, season, activeSeason);
   const [side, setSide] = useState<"home" | "away">("home");
+  const [minimumPossessions, setMinimumPossessions] = useState<number | "">(0);
   const sides = opponent ? [{ team, state: home }, { team: opponent, state: away }] : [{ team, state: home }];
   const shown = side === "away" && opponent ? sides[1] : sides[0];
   const board = sides.flatMap(({ team: t, state }) => state.selected ? [{
@@ -108,6 +109,7 @@ export function LineupWorkspace({ team, opponent, season, activeSeason, initial,
         <LineupShortcuts units={shown.state.units} selected={shown.state.selected} select={shown.state.select} />
       </div>
       <LineupTable key={shown.team.id} units={shown.state.units} selectedId={shown.state.selected.id}
+        minimumPossessions={minimumPossessions} onMinimumChange={setMinimumPossessions}
         onSelect={shown.state.select} teamName={opponent ? shown.team.name : undefined} />
     </> : null}
     {(shown.state.units != null || baseline) && <LineupVersatility key={shown.team.id}

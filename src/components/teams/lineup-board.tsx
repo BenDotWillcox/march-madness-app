@@ -191,21 +191,31 @@ const columns: ColumnDefinition[] = [
 ];
 const pageSize = 5;
 
-type TableProps = { units: ScoutingLineup[]; selectedId: string | null; onSelect: (id: string) => void; teamName?: string };
+type TableProps = {
+  units: ScoutingLineup[]; selectedId: string | null; onSelect: (id: string) => void; teamName?: string;
+  minimumPossessions: number | ""; onMinimumChange: (value: number | "") => void;
+};
 
-export function LineupTable({ units, selectedId, onSelect, teamName }: TableProps) {
+export function LineupTable({ units, selectedId, onSelect, teamName, minimumPossessions, onMinimumChange }: TableProps) {
   const [sort, setSort] = useState<{ key: Column; ascending: boolean }>({ key: "minutes", ascending: false });
   const [requestedPage, setPage] = useState(1);
-  const pageCount = Math.max(1, Math.ceil(units.length / pageSize));
-  const page = Math.min(requestedPage, pageCount);
-  const first = (page - 1) * pageSize;
-  const sorted = useMemo(() => [...units].sort((a, b) => {
+  const cutoff = minimumPossessions || 0;
+  const sorted = useMemo(() => units.filter(unit => (unit.possessions ?? 0) >= cutoff).sort((a, b) => {
     const direction = sort.ascending ? 1 : -1;
     if (sort.key === "names") return direction * a.names.join(" · ").localeCompare(b.names.join(" · ")) || a.id.localeCompare(b.id);
     const aValue = a[sort.key], bValue = b[sort.key];
     if (aValue == null || bValue == null) return Number(aValue == null) - Number(bValue == null) || a.id.localeCompare(b.id);
     return direction * (aValue - bValue) || b.minutes - a.minutes || a.id.localeCompare(b.id);
-  }), [units, sort]);
+  }), [units, sort, cutoff]);
+  const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const page = Math.min(requestedPage, pageCount);
+  const first = (page - 1) * pageSize;
+
+  function changeMinimum(value: number | "") {
+    if (value !== "" && (!Number.isSafeInteger(value) || value < 0)) return;
+    onMinimumChange(value);
+    setPage(1);
+  }
 
   function sortBy(key: Column) {
     setSort({ key, ascending: key === sort.key ? !sort.ascending : key === "names" || key === "defensiveRating" });
@@ -215,7 +225,15 @@ export function LineupTable({ units, selectedId, onSelect, teamName }: TableProp
   const name = teamName ? teamName + " lineups" : "Lineup table";
   return (
     <section className={styles.tablePanel} aria-label={name}>
-      <header><h4>{name}</h4><p>Select a lineup to place its five players on the court.</p></header>
+      <header className={styles.tableControls}>
+        <div><h4>{name}</h4><p>Select a lineup to place its five players on the court.</p></div>
+        <label className={styles.minimum}>
+          Minimum possessions
+          <input type="number" inputMode="numeric" min="0" step="1" placeholder="0"
+            title="Minimum offensive possessions played together" value={minimumPossessions}
+            onChange={event => changeMinimum(event.currentTarget.value === "" ? "" : event.currentTarget.valueAsNumber)} />
+        </label>
+      </header>
       <div className={styles.scroll} role="region" aria-label={name + " statistics"} tabIndex={0}>
         <table className={styles.table}>
           <thead><tr>{columns.map(column => (
@@ -226,7 +244,10 @@ export function LineupTable({ units, selectedId, onSelect, teamName }: TableProp
               </button>
             </th>
           ))}</tr></thead>
-          <tbody>{sorted.slice(first, first + pageSize).map(unit => (
+          <tbody>{sorted.length === 0 && <tr><td colSpan={columns.length} className={styles.emptyResults}>
+            No lineups with at least {cutoff} offensive possessions.{" "}
+            <button type="button" onClick={() => changeMinimum(0)}>Clear filter</button>
+          </td></tr>}{sorted.slice(first, first + pageSize).map(unit => (
             <tr key={unit.id} data-selected={unit.id === selectedId || undefined} onClick={() => onSelect(unit.id)}>
               <th scope="row"><button type="button" aria-pressed={unit.id === selectedId} title="Show lineup on court">
                 {unit.names.join(" · ")}
@@ -239,7 +260,8 @@ export function LineupTable({ units, selectedId, onSelect, teamName }: TableProp
         </table>
       </div>
       <div className={styles.pagination}>
-        <span>{units.length ? first + 1 : 0}–{Math.min(units.length, first + pageSize)} of {units.length} lineups</span>
+        <span aria-live="polite">{sorted.length ? `${first + 1}–${Math.min(sorted.length, first + pageSize)} of ` : ""}
+          {sorted.length} {cutoff > 0 ? "qualifying " : ""}{sorted.length === 1 ? "lineup" : "lineups"}</span>
         {pageCount > 1 && <div className={styles.pager}>
           <button type="button" disabled={page === 1} aria-label="Previous lineup page" onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button>
           <label>Page <select aria-label="Lineup page" value={page} onChange={event => setPage(Number(event.target.value))}>
