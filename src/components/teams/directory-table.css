@@ -115,15 +115,10 @@
   --source-ink: #00577e;
   --source-paper: #e2f3fb;
 }
-.directory-table [data-source="kenpom"] {
-  --source-accent: #173eaf;
-  --source-ink: #173eaf;
-  --source-paper: #e7edfc;
-}
-.directory-table [data-source="evanmiya"] {
-  --source-accent: #25425c;
-  --source-ink: #25425c;
-  --source-paper: #e1e9ef;
+.directory-table [data-source="cbbd"] {
+  --source-accent: #14797e;
+  --source-ink: #174b51;
+  --source-paper: #deeeee;
 }
 .directory-table [data-source="torvik"] {
   --source-accent: #ff6900;

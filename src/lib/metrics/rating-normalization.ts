@@ -1,11 +1,23 @@
 import type { Team } from "@/lib/schema/team";
 
 export const ratingGaugeMetrics = [
-  { key: "overallRating", label: "Overall", rankKey: "evanMiyaRank" },
-  { key: "offenseRating", label: "Offense", rankKey: "offRank" },
-  { key: "defenseRating", label: "Defense", rankKey: "defRank" },
-  { key: "tempoRating", label: "Tempo", rankKey: "tempoRank" },
+  { key: "net", label: "Adjusted net", archiveLabel: "Overall", rankKey: "rank" },
+  { key: "offense", label: "Adjusted offense", archiveLabel: "Offense", rankKey: "offenseRank" },
+  { key: "defense", label: "Adjusted defense", archiveLabel: "Defense", rankKey: "defenseRank" },
+  { key: "pace", label: "Pace", archiveLabel: "Tempo", rankKey: "tempoRank" },
 ] as const;
+
+export function gaugeValues(team: Team, imported: boolean) {
+  const metrics = team.predictiveMetrics;
+  if (imported) {
+    return {
+      net: metrics.overallRating, offense: metrics.offenseRating, defense: metrics.defenseRating,
+      pace: metrics.tempoRating, rank: metrics.evanMiyaRank, offenseRank: metrics.offRank,
+      defenseRank: metrics.defRank, tempoRank: metrics.tempoRank,
+    };
+  }
+  return { ...team.cbbdRatings, pace: metrics.pace, tempoRank: null };
+}
 
 export const radarMetricGroups = [
   {
@@ -47,7 +59,6 @@ export const radarMetricGroups = [
 
 export type RatingGaugeMetricKey = (typeof ratingGaugeMetrics)[number]["key"];
 export type RadarMetricKey = (typeof radarMetricGroups)[number]["metrics"][number]["key"];
-type RankMetricKey = NonNullable<(typeof ratingGaugeMetrics)[number]["rankKey"]>;
 
 type RatingBounds = Record<
   RatingGaugeMetricKey,
@@ -65,10 +76,11 @@ export type RadarBounds = Record<
   } | null
 >;
 
-export function createRatingBounds(teams: Team[]): RatingBounds {
+export function createRatingBounds(teams: Team[], imported: boolean): RatingBounds {
+  const ratings = teams.map((team) => gaugeValues(team, imported));
   return ratingGaugeMetrics.reduce<RatingBounds>((acc, metric) => {
-    const values = teams
-      .map((team) => team.predictiveMetrics[metric.key])
+    const values = ratings
+      .map((rating) => rating[metric.key])
       .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
 
     if (values.length === 0) {
@@ -115,22 +127,6 @@ export function createRadarBounds(teams: Team[]): RadarBounds {
   }, {} as RadarBounds);
 }
 
-export function normalizeRatingToPercent(
-  value: number | null | undefined,
-  bounds: { min: number; max: number } | null | undefined,
-) {
-  if (value === null || value === undefined || !bounds) {
-    return null;
-  }
-
-  if (bounds.max <= bounds.min) {
-    return 50;
-  }
-
-  const ratio = (value - bounds.min) / (bounds.max - bounds.min);
-  return Math.max(0, Math.min(100, ratio * 100));
-}
-
 export function normalizeRadarToPercent(
   value: number | null | undefined,
   bounds: { min: number; max: number } | null | undefined,
@@ -154,6 +150,7 @@ export function normalizeRadarToPercent(
 export function metricWinnerClass(
   value: number | null | undefined,
   opponentValue: number | null | undefined,
+  higherIsBetter: boolean,
 ) {
   if (value === null || value === undefined || opponentValue === null || opponentValue === undefined) {
     return "";
@@ -163,7 +160,8 @@ export function metricWinnerClass(
     return "";
   }
 
-  return value > opponentValue ? "text-emerald-800 font-semibold" : "";
+  const better = higherIsBetter ? value > opponentValue : value < opponentValue;
+  return better ? "text-emerald-800 font-semibold" : "";
 }
 
 export function ratingScaleColor(normalizedPercent: number | null | undefined) {
@@ -174,16 +172,4 @@ export function ratingScaleColor(normalizedPercent: number | null | undefined) {
   // 0 -> red, 50 -> yellow, 100 -> green
   const hue = Math.max(0, Math.min(120, (normalizedPercent / 100) * 120));
   return `hsl(${hue} 78% 31%)`;
-}
-
-export function rankDisplay(
-  team: Team,
-  metric: { rankKey: RankMetricKey | null },
-) {
-  if (!metric.rankKey) {
-    return null;
-  }
-
-  const value = team.predictiveMetrics[metric.rankKey];
-  return typeof value === "number" && Number.isFinite(value) ? `#${Math.trunc(value)}` : null;
 }

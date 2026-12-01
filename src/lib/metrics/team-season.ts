@@ -9,15 +9,22 @@ export function inDivisionOne(team: Team, season: number): boolean {
     && (team.lastD1Season == null || season <= team.lastD1Season);
 }
 
+// The 2026 tournament archive uses the ratings from the original imported sheets.
+export function usesImportedRatings(season?: number) {
+  return season !== undefined && season < 2027;
+}
+
 // Compose only for display. Edit forms and API writes use the original team sheet.
 export function teamForSeason(team: Team, season: number): Team {
-  if (!team.cbbdStats) return team;
-  const { cbbdStats: stats, ...sheet } = team;
-  if (stats.season !== season) return sheet;
+  const { cbbdStats, cbbdRatings, ...sheet } = team;
+  const stats = cbbdStats?.season === season ? cbbdStats : undefined;
 
   return {
     ...sheet,
-    record: stats.record,
-    predictiveMetrics: { ...team.predictiveMetrics, ...stats.metrics },
+    ...(cbbdRatings?.season === season && { cbbdRatings }),
+    ...(stats && {
+      record: stats.record,
+      predictiveMetrics: { ...sheet.predictiveMetrics, ...stats.metrics },
+    }),
   };
 }

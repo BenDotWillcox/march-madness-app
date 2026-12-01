@@ -35,6 +35,7 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
 
       <CompareView
         teams={teams.map((team) => teamForSeason(team, season))}
+        season={season}
         initialTeamAId={params.teamA ?? bracketGame?.home.teamId ?? undefined}
         initialTeamBId={params.teamB ?? bracketGame?.away.teamId ?? undefined}
         bracketState={bracketState ?? undefined}

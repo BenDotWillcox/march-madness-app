@@ -22,8 +22,7 @@ type SortKey =
   | "conference"
   | "record"
   | "net"
-  | "kenpom"
-  | "evanMiya"
+  | "cbbdRank"
   | "torvik"
   | "offense"
   | "defense"
@@ -43,7 +42,8 @@ type DirectoryColumn = {
   label: string;
   width: string;
   sortKey?: SortKey;
-  source?: "net" | "kenpom" | "evanmiya" | "torvik";
+  source?: "net" | "cbbd" | "torvik";
+  description?: string;
   value: (team: Team) => ReactNode;
 };
 
@@ -60,11 +60,10 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
     id: "predictive", label: "Predictive rankings",
     columns: [
       { label: "NET", sortKey: "net", width: "3.75rem", source: "net", value: (t) => t.predictiveMetrics.netRanking },
-      { label: "KenPom", sortKey: "kenpom", width: "5rem", source: "kenpom", value: (t) => t.predictiveMetrics.kenpomAdjEm },
-      { label: "EvanMiya", sortKey: "evanMiya", width: "5.625rem", source: "evanmiya", value: (t) => t.predictiveMetrics.evanMiyaRank },
+      { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => t.cbbdRatings?.rank },
       { label: "Torvik", sortKey: "torvik", width: "4.375rem", source: "torvik", value: (t) => t.predictiveMetrics.bartTorvikRank },
-      { label: "Adj Off", sortKey: "offense", width: "4.5rem", value: (t) => t.predictiveMetrics.offenseAdj },
-      { label: "Adj Def", sortKey: "defense", width: "4.5rem", value: (t) => t.predictiveMetrics.defenseAdj },
+      { label: "CBBD Adj O", description: "Adjusted points scored per 100 possessions", sortKey: "offense", width: "6.25rem", source: "cbbd", value: (t) => t.cbbdRatings?.offense?.toFixed(1) },
+      { label: "CBBD Adj D", description: "Adjusted points allowed per 100 possessions", sortKey: "defense", width: "6.25rem", source: "cbbd", value: (t) => t.cbbdRatings?.defense?.toFixed(1) },
     ],
   },
   {
@@ -137,7 +136,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
     }
 
     setSortKey(nextKey);
-    setSortDirection("asc");
+    setSortDirection(nextKey === "offense" ? "desc" : "asc");
   }
 
   const filteredTeams = useMemo(() => {
@@ -155,14 +154,16 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
     });
 
     const sorted = [...nextTeams].sort((a, b) => {
+      const direction = sortDirection === "desc" ? -1 : 1;
       const numericSort = (aValue?: number | null, bValue?: number | null) => {
-        const aNumeric = aValue ?? Number.MAX_SAFE_INTEGER;
-        const bNumeric = bValue ?? Number.MAX_SAFE_INTEGER;
-        return aNumeric - bNumeric || a.name.localeCompare(b.name);
+        if (aValue == null || bValue == null) {
+          return Number(aValue == null) - Number(bValue == null) || a.name.localeCompare(b.name);
+        }
+        return direction * (aValue - bValue) || a.name.localeCompare(b.name);
       };
 
       if (sortKey === "conference") {
-        return a.conference.localeCompare(b.conference) || a.name.localeCompare(b.name);
+        return direction * (a.conference.localeCompare(b.conference) || a.name.localeCompare(b.name));
       }
 
       if (sortKey === "record") {
@@ -175,19 +176,15 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
             ? -1
             : b.record.wins / (b.record.wins + b.record.losses);
 
-        return bWinPct - aWinPct || b.record.wins - a.record.wins || a.name.localeCompare(b.name);
+        return direction * (bWinPct - aWinPct || b.record.wins - a.record.wins) || a.name.localeCompare(b.name);
       }
 
       if (sortKey === "net") {
         return numericSort(a.predictiveMetrics.netRanking, b.predictiveMetrics.netRanking);
       }
 
-      if (sortKey === "kenpom") {
-        return numericSort(a.predictiveMetrics.kenpomAdjEm, b.predictiveMetrics.kenpomAdjEm);
-      }
-
-      if (sortKey === "evanMiya") {
-        return numericSort(a.predictiveMetrics.evanMiyaRank, b.predictiveMetrics.evanMiyaRank);
+      if (sortKey === "cbbdRank") {
+        return numericSort(a.cbbdRatings?.rank, b.cbbdRatings?.rank);
       }
 
       if (sortKey === "torvik") {
@@ -195,11 +192,11 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
       }
 
       if (sortKey === "offense") {
-        return numericSort(a.predictiveMetrics.offenseAdj, b.predictiveMetrics.offenseAdj);
+        return numericSort(a.cbbdRatings?.offense, b.cbbdRatings?.offense);
       }
 
       if (sortKey === "defense") {
-        return numericSort(a.predictiveMetrics.defenseAdj, b.predictiveMetrics.defenseAdj);
+        return numericSort(a.cbbdRatings?.defense, b.cbbdRatings?.defense);
       }
 
       if (sortKey === "wab") {
@@ -210,12 +207,8 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
         return numericSort(a.resumeMetrics.kpi, b.resumeMetrics.kpi);
       }
 
-      return a.name.localeCompare(b.name);
+      return direction * a.name.localeCompare(b.name);
     });
-
-    if (sortDirection === "desc") {
-      sorted.reverse();
-    }
 
     return sorted;
   }, [query, sortDirection, sortKey, teams]);
@@ -262,7 +255,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
             ))}
           </TableRow>
           <TableRow className="directory-labels">
-            {columns.map(({ label, sortKey: key, source, group, startsGroup }) => (
+            {columns.map(({ label, sortKey: key, source, description, group, startsGroup }) => (
               <TableHead
                 key={label}
                 scope="col"
@@ -273,7 +266,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
                 aria-sort={key === sortKey ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
               >
                 {key ? (
-                  <button type="button" onClick={() => handleSort(key)}>
+                  <button type="button" title={description} onClick={() => handleSort(key)}>
                     {label}
                     <span className="directory-sort-indicator" aria-hidden="true">
                       {sortKey === key && sortDirection === "desc" ? "↓" : "↑"}

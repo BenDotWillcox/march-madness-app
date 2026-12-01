@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
+  cbbdRatingsSchema,
   cbbdStatsSchema,
   teamInputSchema,
   teamSchema,
@@ -35,6 +36,7 @@ type TeamRow = {
   home_lng: number | null;
   updated_at: string;
   cbbd_stats?: unknown;
+  cbbd_ratings?: unknown;
   first_d1_season?: number | null;
   last_d1_season?: number | null;
 };
@@ -49,7 +51,7 @@ type NoteRow = {
   season?: number;
 };
 
-function getSupabaseServerClient(): SupabaseClient {
+export function getSupabaseServerClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL;
   const key =
     process.env.SUPABASE_SERVICE_ROLE_KEY ??
@@ -87,6 +89,7 @@ function rowToTeam(row: TeamRow): Team {
     homeLng: row.home_lng,
     updatedAt: normalizeIsoDate(row.updated_at),
     cbbdStats: cbbdStatsSchema.safeParse(row.cbbd_stats).data,
+    cbbdRatings: cbbdRatingsSchema.safeParse(row.cbbd_ratings).data,
     firstD1Season: row.first_d1_season,
     lastD1Season: row.last_d1_season,
   });

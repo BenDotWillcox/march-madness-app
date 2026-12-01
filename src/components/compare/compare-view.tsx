@@ -26,31 +26,20 @@ import { teamTagBadgeClass } from "@/lib/tags";
 import type { TeamNote } from "@/lib/schema/note";
 import { cn } from "@/lib/utils";
 import { type Team } from "@/lib/schema/team";
+import { usesImportedRatings } from "@/lib/metrics/team-season";
 import {
   buildTeamTravelProjection,
   collectMissingBracketLocationLabels,
   type TeamTravelProjection,
 } from "@/lib/travel/team-travel";
 
-function metricValue(team: Team, key: string) {
-  if (key in team.predictiveMetrics) {
-    return team.predictiveMetrics[key as keyof Team["predictiveMetrics"]];
-  }
-
-  return team.resumeMetrics[key as keyof Team["resumeMetrics"]];
-}
-
-function winnerClass(a: number | null, b: number | null, lowerIsBetter: boolean) {
-  if (a === null || b === null || a === b) {
+function winnerClass(a: number | null | undefined, b: number | null | undefined, lowerIsBetter: boolean) {
+  if (a == null || b == null || a === b) {
     return "";
   }
 
   const aWins = lowerIsBetter ? a < b : a > b;
   return aWins ? "font-semibold text-emerald-800" : "";
-}
-
-function valueToNumber(value: unknown) {
-  return typeof value === "number" ? value : null;
 }
 
 function metricDisplayValue(value: unknown) {
@@ -84,26 +73,36 @@ type CompareViewProps = {
   bracketState?: BracketState;
 };
 
-const predictiveCompareMetrics = [
-  { key: "netRanking", label: "NET", lowerIsBetter: true },
-  { key: "kenpomAdjEm", label: "KenPom", lowerIsBetter: true },
-  { key: "evanMiyaRank", label: "EvanMiya", lowerIsBetter: true },
-  { key: "bartTorvikRank", label: "Torvik", lowerIsBetter: true },
-] as const;
-
-const resumeCompareMetrics = [
-  { key: "wab", label: "WAB", lowerIsBetter: true },
-  { key: "kpi", label: "KPI", lowerIsBetter: true },
-] as const;
-const sideCompareMetrics = [
-  { key: "offenseAdj", label: "Adj Offense", lowerIsBetter: true },
-  { key: "defenseAdj", label: "Adj Defense", lowerIsBetter: true },
-] as const;
-
-type CompareMetricKey =
-  | (typeof predictiveCompareMetrics)[number]["key"]
-  | (typeof resumeCompareMetrics)[number]["key"]
-  | (typeof sideCompareMetrics)[number]["key"];
+type CompareMetric = {
+  label: string;
+  lowerIsBetter: boolean;
+  value: (team: Team) => number | null | undefined;
+};
+const netRank: CompareMetric = { label: "NET", lowerIsBetter: true, value: t => t.predictiveMetrics.netRanking };
+const torvikRank: CompareMetric = { label: "Torvik", lowerIsBetter: true, value: t => t.predictiveMetrics.bartTorvikRank };
+const currentRankings: CompareMetric[] = [
+  netRank,
+  { label: "CBBD rank", lowerIsBetter: true, value: t => t.cbbdRatings?.rank },
+  torvikRank,
+];
+const archivedRankings: CompareMetric[] = [
+  netRank,
+  { label: "KenPom", lowerIsBetter: true, value: t => t.predictiveMetrics.kenpomAdjEm },
+  { label: "EvanMiya", lowerIsBetter: true, value: t => t.predictiveMetrics.evanMiyaRank },
+  torvikRank,
+];
+const resumeCompareMetrics: CompareMetric[] = [
+  { label: "WAB", lowerIsBetter: true, value: t => t.resumeMetrics.wab },
+  { label: "KPI", lowerIsBetter: true, value: t => t.resumeMetrics.kpi },
+];
+const currentEfficiencies: CompareMetric[] = [
+  { label: "CBBD adjusted offense", lowerIsBetter: false, value: t => t.cbbdRatings?.offense },
+  { label: "CBBD adjusted defense", lowerIsBetter: true, value: t => t.cbbdRatings?.defense },
+];
+const archivedEfficiencies: CompareMetric[] = [
+  { label: "Adj Offense", lowerIsBetter: true, value: t => t.predictiveMetrics.offenseAdj },
+  { label: "Adj Defense", lowerIsBetter: true, value: t => t.predictiveMetrics.defenseAdj },
+];
 
 function formatDecimal(value: number | null) {
   if (value === null || Number.isNaN(value)) {
@@ -1003,15 +1002,9 @@ export function CompareView({
     [bracketState],
   );
 
-  const metricMap = useMemo(
-    () =>
-      new Map(
-        [...predictiveCompareMetrics, ...resumeCompareMetrics, ...sideCompareMetrics].map(
-          (metric) => [metric.key, metric],
-        ),
-      ),
-    [],
-  );
+  const archived = usesImportedRatings(season);
+  const predictiveCompareMetrics = archived ? archivedRankings : currentRankings;
+  const sideCompareMetrics = archived ? archivedEfficiencies : currentEfficiencies;
 
   const filteredTeams = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -1149,15 +1142,8 @@ export function CompareView({
     setRightTeamId(null);
   }
 
-  function metricClass(team: Team, opponent: Team | null, key: CompareMetricKey) {
-    const metricDefinition = metricMap.get(key);
-    if (!metricDefinition || !opponent) {
-      return "";
-    }
-
-    const teamMetric = valueToNumber(metricValue(team, key));
-    const opponentMetric = valueToNumber(metricValue(opponent, key));
-    return winnerClass(teamMetric, opponentMetric, metricDefinition.lowerIsBetter);
+  function metricClass(team: Team, opponent: Team | null, metric: CompareMetric) {
+    return opponent ? winnerClass(metric.value(team), metric.value(opponent), metric.lowerIsBetter) : "";
   }
 
   function teamSheet(team: Team, opponent: Team | null, side: PickerSlot) {
@@ -1216,20 +1202,20 @@ export function CompareView({
             </div>
           </div>
 
-          <RatingGauges team={team} teams={teams} opponent={opponent} />
+          <RatingGauges team={team} teams={teams} opponent={opponent} season={season} />
         </div>
 
         <div className="space-y-3">
           <h4 className="text-base font-semibold">Core Metrics</h4>
           <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Predictive</p>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className={cn("mt-2 grid grid-cols-2 gap-2", archived ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
                 {predictiveCompareMetrics.map((metric) => {
-                  const value = metricValue(team, metric.key);
+                  const value = metric.value(team);
                   return (
-                    <div key={metric.key} className="space-y-1 text-center">
+                    <div key={metric.label} className="space-y-1 text-center">
                       <p className="text-xs text-muted-foreground">{metric.label}</p>
-                      <p className={cn("text-base font-medium", metricClass(team, opponent, metric.key))}>
+                      <p className={cn("text-base font-medium", metricClass(team, opponent, metric))}>
                         {metricDisplayValue(value)}
                       </p>
                     </div>
@@ -1243,11 +1229,11 @@ export function CompareView({
               <p className="text-center text-sm font-semibold">Resume</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {resumeCompareMetrics.map((metric) => {
-                  const value = metricValue(team, metric.key);
+                  const value = metric.value(team);
                   return (
-                    <div key={metric.key} className="space-y-1 text-center">
+                    <div key={metric.label} className="space-y-1 text-center">
                       <p className="text-xs text-muted-foreground">{metric.label}</p>
-                      <p className={cn("text-base font-medium", metricClass(team, opponent, metric.key))}>
+                      <p className={cn("text-base font-medium", metricClass(team, opponent, metric))}>
                         {metricDisplayValue(value)}
                       </p>
                     </div>
@@ -1263,10 +1249,10 @@ export function CompareView({
                 <p
                   className={cn(
                     "text-base font-medium",
-                    metricClass(team, opponent, sideCompareMetrics[0].key),
+                    metricClass(team, opponent, sideCompareMetrics[0]),
                   )}
                 >
-                  {metricDisplayValue(metricValue(team, sideCompareMetrics[0].key))}
+                  {metricDisplayValue(sideCompareMetrics[0].value(team))}
                 </p>
               </div>
             </div>
@@ -1278,10 +1264,10 @@ export function CompareView({
                 <p
                   className={cn(
                     "text-base font-medium",
-                    metricClass(team, opponent, sideCompareMetrics[1].key),
+                    metricClass(team, opponent, sideCompareMetrics[1]),
                   )}
                 >
-                  {metricDisplayValue(metricValue(team, sideCompareMetrics[1].key))}
+                  {metricDisplayValue(sideCompareMetrics[1].value(team))}
                 </p>
               </div>
             </div>

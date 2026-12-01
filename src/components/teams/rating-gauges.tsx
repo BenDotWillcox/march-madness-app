@@ -4,15 +4,15 @@ import type { Team } from "@/lib/schema/team";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { normalizeTeamColor, teamColorInk } from "@/lib/team-color";
 import { cn } from "@/lib/utils";
+import { usesImportedRatings } from "@/lib/metrics/team-season";
 import {
   createRatingBounds,
   createRadarBounds,
   metricWinnerClass,
   normalizeRadarToPercent,
-  normalizeRatingToPercent,
+  gaugeValues,
   radarMetricGroups,
   ratingScaleColor,
-  rankDisplay,
   ratingGaugeMetrics,
 } from "@/lib/metrics/rating-normalization";
 import {
@@ -32,6 +32,7 @@ type RatingGaugesProps = {
   team: Team;
   teams: Team[];
   opponent?: Team | null;
+  season?: number;
   className?: string;
 };
 
@@ -43,44 +44,51 @@ function formatRatingValue(value: number | null | undefined) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-export function RatingGauges({ team, teams, opponent = null, className }: RatingGaugesProps) {
-  const bounds = createRatingBounds(teams);
+export function RatingGauges({ team, teams, opponent = null, season, className }: RatingGaugesProps) {
+  const imported = usesImportedRatings(season);
+  const ratings = gaugeValues(team, imported);
+  const opponentRatings = opponent ? gaugeValues(opponent, imported) : null;
+  const bounds = createRatingBounds(teams, imported);
   const radarBounds = createRadarBounds(teams);
   const radarColor = teamColorInk(team.teamColor);
   const brandColor = normalizeTeamColor(team.teamColor) ?? radarColor;
 
   return (
     <div className={cn("w-full rounded-lg border bg-card p-3", className)}>
-      <p className="mb-2 text-sm font-semibold">Ratings</p>
+      <p className="mb-2 text-sm font-semibold">{imported ? "Archived ratings" : "CBBD ratings and pace"}</p>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {ratingGaugeMetrics.map((metric) => {
-          const value = team.predictiveMetrics[metric.key];
-          const opponentValue = opponent?.predictiveMetrics[metric.key];
-          const normalizedPercent = normalizeRatingToPercent(value, bounds[metric.key]);
+          const value = ratings[metric.key];
+          const opponentValue = opponentRatings?.[metric.key];
+          const higherIsBetter = imported || metric.key !== "defense";
+          const pace = !imported && metric.key === "pace";
+          const label = imported ? metric.archiveLabel : metric.label;
+          const normalizedPercent = normalizeRadarToPercent(value, bounds[metric.key], higherIsBetter);
           const normalizedValue = normalizedPercent ?? 0;
           const percentLabel = normalizedPercent == null ? "--" : `${Math.round(normalizedPercent)}%`;
-          const rank = rankDisplay(team, metric);
+          const rank = ratings[metric.rankKey];
+          const color = pace && normalizedPercent != null ? "var(--primary)" : ratingScaleColor(normalizedPercent);
           const chartData = [
             {
-              name: metric.label,
+              name: label,
               value: normalizedValue,
-              fill: ratingScaleColor(normalizedPercent),
+              fill: color,
             },
           ];
           const chartConfig = {
             metric: {
-              label: metric.label,
-              color: ratingScaleColor(normalizedPercent),
+              label,
+              color,
             },
           } satisfies ChartConfig;
 
           return (
             <div key={metric.key} className="rounded-md border p-2">
               <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
-                <p className="font-medium text-muted-foreground">{metric.label}</p>
+                <p className="font-medium text-muted-foreground">{label}</p>
                 {rank ? (
                   <span className="rounded-sm border px-1 py-0.5 text-[10px] text-muted-foreground">
-                    {rank}
+                    #{rank}
                   </span>
                 ) : null}
               </div>
@@ -124,10 +132,10 @@ export function RatingGauges({ team, teams, opponent = null, className }: Rating
                 </ChartContainer>
 
                 <div className="min-w-0">
-                  <p className={cn("text-sm font-semibold", metricWinnerClass(value, opponentValue))}>
+                  <p className={cn("text-sm font-semibold", !pace && metricWinnerClass(value, opponentValue, higherIsBetter))}>
                     {formatRatingValue(value)}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">raw rating</p>
+                  <p className="text-[10px] text-muted-foreground">{imported ? "raw rating" : pace ? "poss / 40 min" : "pts / 100 poss"}</p>
                 </div>
               </div>
             </div>

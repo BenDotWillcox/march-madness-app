@@ -7,6 +7,8 @@ import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { TeamNotes } from "@/components/teams/team-notes";
 import { RatingGauges } from "@/components/teams/rating-gauges";
 import { TeamTravelPanel } from "@/components/teams/team-travel-panel";
+import { ScoutingTabs } from "@/components/teams/scouting-tabs";
+import type { TeamScouting } from "@/lib/scouting/team-scouting";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +21,7 @@ import {
 } from "@/lib/tags";
 import type { TeamNote } from "@/lib/schema/note";
 import type { Team } from "@/lib/schema/team";
-import { teamForSeason } from "@/lib/metrics/team-season";
+import { currentBasketballSeason, teamForSeason, usesImportedRatings } from "@/lib/metrics/team-season";
 import type { BracketState } from "@/lib/schema/bracket";
 
 type TeamSheetEditorProps = {
@@ -28,6 +30,7 @@ type TeamSheetEditorProps = {
   notes: TeamNote[];
   allTeams: Team[];
   bracketState: BracketState | null;
+  scouting: TeamScouting | null;
 };
 
 function numberOrNull(value: string) {
@@ -78,9 +81,10 @@ function displayValue(value: number | null | undefined) {
   return value ?? "-";
 }
 
-export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }: TeamSheetEditorProps) {
+export function TeamSheetEditor({ team, season, notes, allTeams, bracketState, scouting }: TeamSheetEditorProps) {
   const router = useRouter();
   const displayTeam = teamForSeason(team, season);
+  const archivedRatings = usesImportedRatings(season);
   const snapshot = team.cbbdStats?.season === season ? team.cbbdStats : undefined;
 
   const [editing, setEditing] = useState(false);
@@ -93,11 +97,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
   const [homeLat, setHomeLat] = useState(team.homeLat?.toString() ?? "");
   const [homeLng, setHomeLng] = useState(team.homeLng?.toString() ?? "");
   const [net, setNet] = useState(team.predictiveMetrics.netRanking?.toString() ?? "");
-  const [kenpom, setKenpom] = useState(team.predictiveMetrics.kenpomAdjEm?.toString() ?? "");
-  const [evanMiya, setEvanMiya] = useState(team.predictiveMetrics.evanMiyaRank?.toString() ?? "");
   const [torvik, setTorvik] = useState(team.predictiveMetrics.bartTorvikRank?.toString() ?? "");
-  const [offense, setOffense] = useState(team.predictiveMetrics.offenseAdj?.toString() ?? "");
-  const [defense, setDefense] = useState(team.predictiveMetrics.defenseAdj?.toString() ?? "");
   const [q1Wins, setQ1Wins] = useState(String(team.resumeMetrics.q1Wins));
   const [q1Losses, setQ1Losses] = useState(String(team.resumeMetrics.q1Losses));
   const [q2Wins, setQ2Wins] = useState(team.resumeMetrics.q2Wins?.toString() ?? "");
@@ -126,11 +126,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
       predictiveMetrics: {
         ...team.predictiveMetrics,
         netRanking: numberOrNull(net),
-        kenpomAdjEm: numberOrNull(kenpom),
-        evanMiyaRank: numberOrNull(evanMiya),
         bartTorvikRank: numberOrNull(torvik),
-        offenseAdj: numberOrNull(offense),
-        defenseAdj: numberOrNull(defense),
       },
       resumeMetrics: {
         ...team.resumeMetrics,
@@ -154,13 +150,9 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
     };
   }, [
     conference,
-    defense,
-    evanMiya,
-    kenpom,
     kpi,
     losses,
     net,
-    offense,
     q1Losses,
     q1Wins,
     q2Losses,
@@ -191,11 +183,7 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
     setHomeLat(team.homeLat?.toString() ?? "");
     setHomeLng(team.homeLng?.toString() ?? "");
     setNet(team.predictiveMetrics.netRanking?.toString() ?? "");
-    setKenpom(team.predictiveMetrics.kenpomAdjEm?.toString() ?? "");
-    setEvanMiya(team.predictiveMetrics.evanMiyaRank?.toString() ?? "");
     setTorvik(team.predictiveMetrics.bartTorvikRank?.toString() ?? "");
-    setOffense(team.predictiveMetrics.offenseAdj?.toString() ?? "");
-    setDefense(team.predictiveMetrics.defenseAdj?.toString() ?? "");
     setQ1Wins(String(team.resumeMetrics.q1Wins));
     setQ1Losses(String(team.resumeMetrics.q1Losses));
     setQ2Wins(team.resumeMetrics.q2Wins?.toString() ?? "");
@@ -300,7 +288,6 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
             <p className="text-sm text-muted-foreground">
               {season - 1}–{String(season).slice(-2)} record and matchup stats from CollegeBasketballData.
               {" "}Refreshed <time dateTime={snapshot.fetchedAt}>{new Date(snapshot.fetchedAt).toISOString().slice(0, 10)} UTC</time>.
-              {" "}Rankings and résumé metrics use the saved team sheet.
             </p>
           )}
           <div className="flex flex-wrap gap-2">
@@ -413,19 +400,16 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
             <PencilIcon />
           </Button>
         </div>
-
-        <RatingGauges team={displayTeam} teams={allTeams} />
-        {bracketState && (
-          <TeamTravelPanel key={`${team.id}-${bracketState.year}`} team={team} bracketState={bracketState} allTeams={allTeams} />
-        )}
       </div>
 
+      <ScoutingTabs key={`${team.id}-${season}`} data={scouting} teamId={team.id}
+        season={season} activeSeason={season === currentBasketballSeason()}>
+        <RatingGauges team={displayTeam} teams={allTeams} season={season} />
       <div className="space-y-3">
-        <h3 className="text-xl font-semibold">Core Metrics</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
           <div className="rounded-md border p-3 lg:col-span-5">
             <p className="text-center text-sm font-semibold">Predictive</p>
-            <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <div className={`mt-2 grid gap-2 ${archivedRatings ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}>
               <div className="space-y-1 text-center">
                 <p className="text-xs text-muted-foreground">NET</p>
                 {editing ? (
@@ -434,25 +418,13 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
                   <p className="text-base font-semibold">{displayValue(numberOrNull(net))}</p>
                 )}
               </div>
-              <div className="space-y-1 text-center">
+              {archivedRatings && <div className="space-y-1 text-center">
                 <p className="text-xs text-muted-foreground">KenPom</p>
-                {editing ? (
-                  <Input id="kenpom" value={kenpom} onChange={(event) => setKenpom(event.target.value)} />
-                ) : (
-                  <p className="text-base font-semibold">{displayValue(numberOrNull(kenpom))}</p>
-                )}
-              </div>
+                <p className="text-base font-semibold">{displayValue(displayTeam.predictiveMetrics.kenpomAdjEm)}</p>
+              </div>}
               <div className="space-y-1 text-center">
-                <p className="text-xs text-muted-foreground">EvanMiya</p>
-                {editing ? (
-                  <Input
-                    id="evanMiya"
-                    value={evanMiya}
-                    onChange={(event) => setEvanMiya(event.target.value)}
-                  />
-                ) : (
-                  <p className="text-base font-semibold">{displayValue(numberOrNull(evanMiya))}</p>
-                )}
+                <p className="text-xs text-muted-foreground">{archivedRatings ? "EvanMiya" : "CBBD rank"}</p>
+                <p className="text-base font-semibold">{displayValue(archivedRatings ? displayTeam.predictiveMetrics.evanMiyaRank : displayTeam.cbbdRatings?.rank)}</p>
               </div>
               <div className="space-y-1 text-center">
                 <p className="text-xs text-muted-foreground">Torvik</p>
@@ -490,24 +462,16 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
           <div className="rounded-md border p-3 lg:col-span-2">
             <p className="text-center text-sm font-semibold">Offense</p>
             <div className="mt-2 space-y-1 text-center">
-              <p className="text-xs text-muted-foreground">Adjusted Offense</p>
-              {editing ? (
-                <Input id="offense" value={offense} onChange={(event) => setOffense(event.target.value)} />
-              ) : (
-                <p className="text-base font-semibold">{displayValue(numberOrNull(offense))}</p>
-              )}
+              <p className="text-xs text-muted-foreground">{archivedRatings ? "Archived adjusted offense" : "CBBD adjusted offense"}</p>
+              <p className="text-base font-semibold">{(archivedRatings ? displayTeam.predictiveMetrics.offenseAdj : displayTeam.cbbdRatings?.offense)?.toFixed(1) ?? "—"}</p>
             </div>
           </div>
 
           <div className="rounded-md border p-3 lg:col-span-2">
             <p className="text-center text-sm font-semibold">Defense</p>
             <div className="mt-2 space-y-1 text-center">
-              <p className="text-xs text-muted-foreground">Adjusted Defense</p>
-              {editing ? (
-                <Input id="defense" value={defense} onChange={(event) => setDefense(event.target.value)} />
-              ) : (
-                <p className="text-base font-semibold">{displayValue(numberOrNull(defense))}</p>
-              )}
+              <p className="text-xs text-muted-foreground">{archivedRatings ? "Archived adjusted defense" : "CBBD adjusted defense"}</p>
+              <p className="text-base font-semibold">{(archivedRatings ? displayTeam.predictiveMetrics.defenseAdj : displayTeam.cbbdRatings?.defense)?.toFixed(1) ?? "—"}</p>
             </div>
           </div>
         </div>
@@ -578,6 +542,11 @@ export function TeamSheetEditor({ team, season, notes, allTeams, bracketState }:
           </div>
         </div>
       </div>
+
+      </ScoutingTabs>
+      {bracketState && (
+        <TeamTravelPanel key={`${team.id}-${bracketState.year}`} team={team} bracketState={bracketState} allTeams={allTeams} />
+      )}
 
       {editing ? (
         <div className="flex items-center gap-3">

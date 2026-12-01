@@ -24,6 +24,7 @@ export const predictiveMetricsSchema = z.object({
   offenseRating: z.number().nullable().optional(),
   defenseRating: z.number().nullable().optional(),
   tempoRating: z.number().nullable().optional(),
+  pace: z.number().nullable().optional(),
   twoFgPct: z.number().nullable().optional(),
   threeFgPct: z.number().nullable().optional(),
   ftPct: z.number().nullable().optional(),
@@ -48,11 +49,23 @@ export const cbbdStatsSchema = z.object({
   fetchedAt: z.string().datetime({ offset: true }),
   record: teamRecordSchema,
   metrics: predictiveMetricsSchema.pick({
+    pace: true,
     twoFgPct: true, threeFgPct: true, ftPct: true, eFgPct: true,
     ftRate: true, threePRate: true, ftRateD: true, threePRateD: true,
     eFgPctD: true, twoFgPctD: true, threeFgPctD: true, aRateD: true,
     orPct: true, drPct: true, toPct: true, toPctD: true, aRate: true,
   }),
+});
+
+export const cbbdRatingsSchema = z.object({
+  season: z.number().int(),
+  fetchedAt: z.string().datetime({ offset: true }),
+  rank: z.number().int().positive().nullable(),
+  offenseRank: z.number().int().positive().nullable(),
+  defenseRank: z.number().int().positive().nullable(),
+  net: z.number().nullable(),
+  offense: z.number().nullable(),
+  defense: z.number().nullable(),
 });
 
 export const resumeMetricsSchema = z.object({
@@ -93,6 +106,7 @@ export const teamSheetSchema = z.object({
 
 export const teamSchema = teamSheetSchema.extend({
   cbbdStats: cbbdStatsSchema.optional(),
+  cbbdRatings: cbbdRatingsSchema.optional(),
   firstD1Season: z.number().int().nullish(),
   lastD1Season: z.number().int().nullish(),
 });
