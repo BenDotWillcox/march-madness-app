@@ -23,7 +23,7 @@ const cachedScoringMedians = unstable_cache(async (season: number) => {
     offense: scoringRates(row.scored, row.possessions),
     defense: scoringRates(row.allowed, row.opponentPossessions),
   })));
-}, ["scouting-scoring-medians"], { revalidate: 3600 });
+}, ["scouting-scoring-medians-and-highs"], { revalidate: 3600 });
 
 export async function loadScoringMedians(season: number) {
   try {

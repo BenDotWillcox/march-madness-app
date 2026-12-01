@@ -41,14 +41,14 @@ export function ScoringPanel({ teamName, profile, medians }: {
       const value = team[mode === "share" ? "shares" : "per100"][category.key];
       const benchmark = medians?.[mode][side][category.key];
       const median = benchmark?.value ?? null;
-      return { ...category, side, value, median, teams: benchmark?.teams ?? 0,
+      // A team's latest refresh can arrive before the cached league benchmarks.
+      const high = benchmark?.max == null ? null : Math.max(benchmark.max, value ?? 0);
+      return { ...category, side, value, median, high, teams: benchmark?.teams ?? 0,
         gap: value != null && median != null ? value - median : null };
     });
     return { side, rows, ppg: team.pointsPerGame };
   });
   const allRows = panels.flatMap(panel => panel.rows);
-  const axisMax = mode === "share" ? 100 : Math.max(100, ...allRows.map(row =>
-    Math.ceil(Math.max(row.value ?? 0, row.median ?? 0) / 25) * 25));
   const measured = allRows.filter(row => row.gap != null && row.teams > 1);
   const largest = measured.reduce<(typeof measured)[number] | undefined>((best, row) =>
     !best || Math.abs(row.gap!) > Math.abs(best.gap!) ? row : best, undefined);
@@ -86,22 +86,27 @@ export function ScoringPanel({ teamName, profile, medians }: {
               {rows.map(row => (
                 <li key={row.key}>
                   <div className={styles.rowTitle}>
-                    <span>{row.label}</span><strong>{reading(row.value, mode)}</strong>
+                    <span>{row.label}</span>
+                    <span className={styles.teamValue}>
+                      <strong>{reading(row.value, mode)}</strong>
+                      {row.gap != null && <span className={styles.gap} title="Difference from the D1 median">
+                        {" ("}<span className={styles.srOnly}>Difference from median </span>{gapLabel(row.gap, mode)}{")"}
+                      </span>}
+                    </span>
                   </div>
-                  <div className={styles.track} aria-hidden="true">
-                    {row.value != null && <span className={styles.bar} style={{ width: `${row.value / axisMax * 100}%` }} />}
-                    {row.median != null && <span className={styles.tick} style={{ left: `${row.median / axisMax * 100}%` }} />}
+                  <div className={styles.track} aria-hidden="true" data-unavailable={row.high == null || undefined}>
+                    {row.high != null && row.high > 0 && <>
+                      {row.value != null && <span className={styles.bar} style={{ width: `${100 * row.value / row.high}%` }} />}
+                      {row.median != null && <span className={styles.tick} style={{ left: `${100 * row.median / row.high}%` }} />}
+                    </>}
                   </div>
                   <div className={styles.rowFoot}>
                     <span>D1 median {reading(row.median, mode)}</span>
-                    <span><span className={styles.srOnly}>Difference from median </span>{gapLabel(row.gap, mode)}</span>
+                    <span>D1 high {reading(row.high, mode)}</span>
                   </div>
                 </li>
               ))}
             </ul>
-            <div className={styles.axis} aria-hidden="true">
-              {[0, axisMax / 2, axisMax].map(tick => <span key={tick}>{tick}{percent ? "%" : ""}</span>)}
-            </div>
           </section>
         ))}
       </div>
@@ -118,6 +123,7 @@ export function ScoringPanel({ teamName, profile, medians }: {
       <details className={styles.details}>
         <summary>How the comparison works</summary>
         <p>Share divides each category by all team points scored or allowed. Per 100 possessions puts teams on the same pace.
+          Each bar runs from zero to the highest Division I team rate for that category, side of the ball, and unit.
           Each team reporting that category counts once toward its season’s Division I median.
           Gaps show the team value minus the median. In share view, pp means percentage points.</p>
         <ul>{panels.map(({ side, rows }) => (

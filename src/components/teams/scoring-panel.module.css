@@ -19,7 +19,7 @@
   font: 650 1.8rem/1.05 var(--font-court-display), var(--font-geist-sans), sans-serif;
   letter-spacing: -.02em;
 }
-.heading p, .chartHeading span, .legend, .rowFoot, .axis, .note, .details, .empty {
+.heading p, .chartHeading span, .legend, .rowFoot, .note, .details, .empty {
   color: var(--muted, #495749);
   font-size: .8rem;
   line-height: 1.4;
@@ -59,7 +59,10 @@
 .chart ul { display: grid; gap: .68rem; margin: .6rem 0 .45rem; padding: 0; list-style: none; }
 .rowTitle { font-size: .85rem; font-weight: 600; }
 .rowTitle strong { font-weight: 750; }
+.teamValue { white-space: nowrap; }
+.gap { font-size: .73rem; font-weight: 400; color: var(--muted); }
 .track { position: relative; margin: .27rem 0 .25rem; height: .46rem; border-radius: 2px; background: #e6e2d5; }
+.track[data-unavailable] { visibility: hidden; }
 .bar { display: block; height: 100%; border-radius: 2px; background: var(--fill); }
 .tick {
   position: absolute;
@@ -70,8 +73,8 @@
   border-left: 2px dashed var(--ink);
   box-shadow: -1px 0 #fffdf4, 1px 0 #fffdf4;
 }
-.rowFoot, .axis { font-size: .73rem; }
-.axis { display: flex; justify-content: space-between; border-top: 1px solid #cfcab8; padding-top: .15rem; }
+.rowFoot { font-size: .73rem; gap: .25rem .4rem; }
+.rowFoot > :last-child { white-space: nowrap; }
 .takeaway { border-inline-start: 3px solid var(--fill); padding: .3rem .65rem; font-size: .85rem; line-height: 1.45; }
 .takeaway strong { margin-inline-end: .32rem; }
 .details summary { width: fit-content; font-weight: 650; cursor: pointer; }

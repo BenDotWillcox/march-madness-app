@@ -5,21 +5,21 @@ export type ScoringPoints = Partial<Record<ScoringCategory | "total", number | n
 type CategoryValues = Record<ScoringCategory, number | null>;
 export type ScoringRates = { shares: CategoryValues; per100: CategoryValues };
 type Sides<T> = { offense: T; defense: T };
-type Median = { value: number | null; teams: number };
-export type ScoringMedians = Record<ScoringMeasure, Sides<Record<ScoringCategory, Median>>>;
+type CategoryBenchmark = { value: number | null; max: number | null; teams: number };
+export type ScoringMedians = Record<ScoringMeasure, Sides<Record<ScoringCategory, CategoryBenchmark>>>;
 
-function median(samples: (number | null)[]): Median {
+function summarizeCategory(samples: (number | null)[]): CategoryBenchmark {
   const values = samples.filter((value): value is number => value !== null).sort((a, b) => a - b);
   const teams = values.length;
-  if (teams === 0) return { value: null, teams };
+  if (teams === 0) return { value: null, max: null, teams };
   const middle = Math.floor(teams / 2);
   const value = teams % 2 === 1 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
-  return { value, teams };
+  return { value, max: values[teams - 1], teams };
 }
 
 export function medianScoringRates(rows: Sides<ScoringRates>[]): ScoringMedians {
   function sideMedians(side: keyof Sides<ScoringRates>, measure: keyof ScoringRates) {
-    const metric = (category: ScoringCategory) => median(rows.map(row => row[side][measure][category]));
+    const metric = (category: ScoringCategory) => summarizeCategory(rows.map(row => row[side][measure][category]));
     return { inPaint: metric("inPaint"), fastBreak: metric("fastBreak"), offTurnovers: metric("offTurnovers") };
   }
   return {

@@ -52,20 +52,26 @@
   box-shadow: 0 1px 2px #3f36261b; text-overflow: ellipsis; white-space: nowrap;
   font-size: clamp(.65rem, 2cqw, .81rem); font-weight: 650; line-height: 1.12;
 }
-.rosters { display: none; }
+.rosters { display: grid; gap: .4rem; padding: .4rem .65rem; background: #f6f2e7; }
+.roster { min-width: 0; }
+.roster h5 { gap: .35rem; color: var(--ink); font: 650 .9rem/1.2 var(--font-court-display), sans-serif; }
+.roster ul { display: flex; flex-wrap: wrap; gap: .14rem .8rem; margin-top: .14rem; }
+.roster li { display: flex; align-items: baseline; gap: .3rem; max-width: 100%; font-size: .77rem; line-height: 1.3; }
+.roster b { flex: none; color: var(--ink); font-size: .7rem; }
+.roster li span { min-width: 0; overflow-wrap: anywhere; }
 .hint { padding: .55rem 1rem; font-size: .76rem; color: #495949; line-height: 1.4; }
 .playerDetails { display: grid; margin-bottom: .08rem; color: #2d4434; }
 /* Reserve the tallest caption at this width, including long, wrapped names. */
 .playerDetails strong { grid-area: 1 / 1; overflow-wrap: anywhere; visibility: hidden; }
 .playerDetails strong[data-focused] { visibility: visible; }
-@container (min-width: 680px) {
-  .diagram { display: grid; grid-template-columns: minmax(0, 2.9fr) minmax(11.3rem, 1fr); }
-  .floor { aspect-ratio: 1.38; min-height: 100%; }
-  .rosters { display: flex; flex-direction: column; justify-content: center; gap: 1.05rem; padding: 1rem; border-left: 1px solid #b5ad92; background: #f6f2e7; }
-  .roster h5 { gap: .45rem; padding-bottom: .48rem; border-bottom: 1px solid #d9d1bf; color: var(--ink); font: 650 1.1rem/1.14 var(--font-court-display), sans-serif; }
-  .roster ul { margin-top: .44rem; }
-  .roster li { display: flex; align-items: baseline; gap: .55rem; margin-top: .27rem; font-size: .77rem; line-height: 1.28; }
-  .roster b { flex: 0 0 1.15rem; color: var(--ink); font-weight: 700; font-size: .68rem; }
+@media (width < 72rem) {
+  @container (min-width: 680px) {
+    .diagram { display: grid; grid-template-columns: minmax(0, 2.9fr) minmax(11.3rem, 1fr); }
+    .floor { min-height: 100%; }
+    .rosters { align-content: center; gap: 1.05rem; padding: 1rem; border-left: 1px solid #b5ad92; }
+    .roster h5 { padding-bottom: .35rem; border-bottom: 1px solid #d9d1bf; font-size: 1.1rem; }
+    .roster ul { margin-top: .4rem; }
+  }
 }
 @container (max-width: 430px) {
   .floor { aspect-ratio: 1.08; }
@@ -77,14 +83,9 @@
 }
 @media (min-width: 72rem) {
   .courtHeader, .hint { padding: .35rem .65rem; }
-  .diagram { display: block; }
   .floor { aspect-ratio: 1.45; min-height: 24rem; }
-  .rosters { display: flex; flex-direction: row; gap: .85rem; padding: .4rem .75rem; border: 0; background: #f6f2e7; }
-  .roster { flex: 1; min-width: 0; }
-  .roster h5 { gap: .35rem; padding: .12rem 0; border-bottom: 1px solid #d9d1bf; color: var(--ink); font: 650 .9rem/1.2 var(--font-court-display), sans-serif; }
-  .roster ul { margin-top: .2rem; }
-  .roster li { display: flex; align-items: baseline; gap: .38rem; margin-top: 1px; font-size: .77rem; line-height: 1.25; }
-  .roster b { flex: 0 0 1.2rem; color: var(--ink); font-size: .7rem; }
+  .roster:not(:only-child) { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .65rem; }
+  .roster:not(:only-child) ul { flex: 1 1 max-content; min-width: 0; margin-top: 0; }
   .disc { width: 2.375rem; font-size: .95rem; }
   .tag { max-width: min(28cqw, 10rem); font-size: 1rem; }
 }
@@ -129,8 +130,6 @@
   .floor { min-height: 23.75rem; }
   .courtHeader, .hint { padding-block: .17rem; }
   .rosters { padding-block: .23rem; }
-  .roster ul { margin-top: .1rem; }
-  .roster li { margin-top: 0; line-height: 1.2; }
   .table tbody th button { padding-block: .35rem; line-height: 1.3; }
 }
 @media (max-width: 620px) {

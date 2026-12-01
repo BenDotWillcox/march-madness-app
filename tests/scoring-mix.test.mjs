@@ -26,19 +26,19 @@ test("independent denominators preserve true zeros and reject impossible counts"
   assert.equal(scoringRates({ total: 0, inPaint: 0 }, 50).per100.inPaint, 0);
 });
 
-test("league medians weight each team equally and count reporting teams per category, side and measure", () => {
+test("league medians and highs use the reporting teams for each category, side and measure", () => {
   const noData = scoringRates(null, null);
   const result = medianScoringRates([
     { offense: scoringRates({ total: 100, inPaint: 25, fastBreak: 0 }, 50), defense: noData },
     { offense: scoringRates({ total: 10, inPaint: 2, fastBreak: 4 }, null), defense: scoringRates({ total: 10, inPaint: 2 }, 8) },
     { offense: scoringRates({ total: 1000, inPaint: 800 }, 1000), defense: noData },
   ]);
-  assert.deepEqual(result.share.offense.inPaint, { value: 25, teams: 3 });
-  assert.deepEqual(result.per100.offense.inPaint, { value: 65, teams: 2 });
-  assert.deepEqual(result.share.offense.fastBreak, { value: 20, teams: 2 });
-  assert.deepEqual(result.per100.offense.fastBreak, { value: 0, teams: 1 });
-  assert.deepEqual(result.share.defense.inPaint, { value: 20, teams: 1 });
-  assert.deepEqual(result.per100.defense.inPaint, { value: 25, teams: 1 });
-  assert.deepEqual(result.share.defense.offTurnovers, { value: null, teams: 0 });
-  assert.deepEqual(medianScoringRates([]).per100.defense.inPaint, { value: null, teams: 0 });
+  assert.deepEqual(result.share.offense.inPaint, { value: 25, max: 80, teams: 3 });
+  assert.deepEqual(result.per100.offense.inPaint, { value: 65, max: 80, teams: 2 });
+  assert.deepEqual(result.share.offense.fastBreak, { value: 20, max: 40, teams: 2 });
+  assert.deepEqual(result.per100.offense.fastBreak, { value: 0, max: 0, teams: 1 });
+  assert.deepEqual(result.share.defense.inPaint, { value: 20, max: 20, teams: 1 });
+  assert.deepEqual(result.per100.defense.inPaint, { value: 25, max: 25, teams: 1 });
+  assert.deepEqual(result.share.defense.offTurnovers, { value: null, max: null, teams: 0 });
+  assert.deepEqual(medianScoringRates([]).per100.defense.inPaint, { value: null, max: null, teams: 0 });
 });
