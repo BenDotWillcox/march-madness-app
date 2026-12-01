@@ -37,11 +37,8 @@
   }
   .sheet { padding: .625rem; }
   .sheet > *, .overview > *, .identity > *, .core > *, .quads > * { margin-block: 0; }
-  .identityRow { align-items: center; gap: .5rem; }
   .identity { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .55rem; min-width: 0; }
   .identity h3 { line-height: 1.15; }
-  .teamActions { flex-direction: row; align-items: center; gap: .125rem; }
-  .teamActions button { padding-inline: .375rem; }
 
   .ratings { --team-radar-height: clamp(7.5rem, 14dvh, 9.5rem); padding: .375rem; }
   .ratings > p { margin-bottom: .25rem; }

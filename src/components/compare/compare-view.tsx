@@ -965,6 +965,7 @@ export function CompareView({
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [view, setView] = useState(initialLineupView && leftTeamId && rightTeamId ? "lineups" : "side-by-side");
   const [pickerSlot, setPickerSlot] = useState<PickerSlot>("left");
+  const pickerTrigger = useRef<HTMLButtonElement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [notesByTeamId, setNotesByTeamId] = useState<Record<string, TeamNote[]>>({});
   const [loadingNotesByTeamId, setLoadingNotesByTeamId] = useState<Record<string, boolean>>({});
@@ -981,6 +982,7 @@ export function CompareView({
     () => teams.find((team) => team.id === rightTeamId) ?? null,
     [rightTeamId, teams],
   );
+  const selectedPickerTeam = pickerSlot === "left" ? teamA : teamB;
   const projectedTravelA = useMemo(() => {
     if (!bracketState || !teamA) {
       return null;
@@ -1116,7 +1118,8 @@ export function CompareView({
     };
   }, [bracketGameId, season]);
 
-  function openPicker(slot: PickerSlot) {
+  function openPicker(slot: PickerSlot, trigger: HTMLButtonElement) {
+    pickerTrigger.current = trigger;
     setPickerSlot(slot);
     setSearchQuery("");
     setIsPickerOpen(true);
@@ -1134,6 +1137,7 @@ export function CompareView({
   }
 
   function removeTeam(slot: PickerSlot) {
+    setIsPickerOpen(false);
     setView("side-by-side");
     if (slot === "left") {
       if (rightTeamId) {
@@ -1153,7 +1157,7 @@ export function CompareView({
     return opponent ? winnerClass(metric.value(team), metric.value(opponent), metric.lowerIsBetter) : "";
   }
 
-  function teamSheet(team: Team, opponent: Team | null, side: PickerSlot) {
+  function teamSheet(team: Team, opponent: Team | null) {
     const accentColor = teamColorInk(team.teamColor);
 
     return (
@@ -1162,8 +1166,7 @@ export function CompareView({
         style={{ borderTopColor: accentColor }}
       >
         <div className={cn("space-y-3", styles.overview)}>
-          <div className={cn("flex items-start justify-between gap-3", styles.identityRow)}>
-            <div className={cn("space-y-2", styles.identity)}>
+          <div className={cn("space-y-2", styles.identity)}>
             <div className="flex flex-wrap items-center gap-2">
               {team.seed ? <Badge variant="secondary">Seed {team.seed}</Badge> : null}
               <h3 className="text-2xl font-bold tracking-tight">
@@ -1190,23 +1193,6 @@ export function CompareView({
                 ))}
               </div>
             ) : null}
-            </div>
-
-            <div className={cn("flex flex-col items-end gap-2", styles.teamActions)}>
-              <Button type="button" variant="outline" size="sm" onClick={() => openPicker(side)}>
-                Change Team
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground"
-                onClick={() => removeTeam(side)}
-              >
-                <XIcon className="size-4" />
-                Remove
-              </Button>
-            </div>
           </div>
 
           <RatingGauges team={team} teams={teams} opponent={opponent} season={season} className={styles.ratings} />
@@ -1337,16 +1323,21 @@ export function CompareView({
           <TabsTrigger value="direct" disabled={!teamA || !teamB}>Compare Directly</TabsTrigger>
           <TabsTrigger value="lineups" disabled={!teamA || !teamB}>Compare lineups</TabsTrigger>
         </TabsList>
-        {view !== "side-by-side" && teamA && teamB && (
-          <div className={cn("flex flex-wrap items-center gap-2", styles.pickers)} role="group" aria-label="Matchup teams">
-            {([["left", teamA], ["right", teamB]] as const).map(([slot, team]) => (
+        <div className={cn("flex flex-wrap items-center gap-2", styles.pickers)} role="group" aria-label="Matchup teams">
+          {([["left", teamA], ["right", teamB]] as const).map(([slot, team]) => {
+            const addLabel = slot === "left" ? "Add first team" : "Add second team";
+            return (
               <Button key={slot} type="button" variant="outline" size="sm"
-                aria-label={`Change ${team.name}`} onClick={() => openPicker(slot)}>
-                <TeamNameWithLogo teamName={team.name} /><ChevronDown aria-hidden="true" />
+                disabled={slot === "right" && !teamA}
+                aria-haspopup="dialog" aria-expanded={isPickerOpen && pickerSlot === slot}
+                aria-label={team ? `Change ${team.name}` : addLabel}
+                onClick={(event) => openPicker(slot, event.currentTarget)}>
+                {team ? <><TeamNameWithLogo teamName={team.name} /><ChevronDown aria-hidden="true" /></>
+                  : <><Plus aria-hidden="true" />{addLabel}</>}
               </Button>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
       <TabsContent value="side-by-side" className="min-w-0 space-y-5">
         {bracketGameId && season ? (
@@ -1424,36 +1415,15 @@ export function CompareView({
           </section>
         ) : null}
 
-        {!teamA ? (
-          <div data-court-surface className="flex min-h-[50vh] items-center justify-center rounded-lg border border-dashed border-foreground/30">
-            <Button
-              type="button"
-              size="lg"
-              onClick={() => openPicker("left")}
-              aria-label="Add first team"
-            >
-              <Plus aria-hidden="true" /> Add first team
-            </Button>
-          </div>
-        ) : teamB ? (
+        {teamA && teamB ? (
           <div className="grid gap-4 md:grid-cols-2">
-            {teamSheet(teamA, teamB, "left")}
-            {teamSheet(teamB, teamA, "right")}
+            {teamSheet(teamA, teamB)}
+            {teamSheet(teamB, teamA)}
           </div>
+        ) : teamA ? (
+          teamSheet(teamA, null)
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_12rem]">
-            {teamSheet(teamA, null, "left")}
-            <div data-court-surface className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-foreground/30">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => openPicker("right")}
-                aria-label="Add second team"
-              >
-                <Plus aria-hidden="true" /> Add opponent
-              </Button>
-            </div>
-          </div>
+          <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">Choose your first team to see its sheet, then add an opponent to compare.</p>
         )}
 
       </TabsContent>
@@ -1471,9 +1441,13 @@ export function CompareView({
         )}
       </TabsContent>
       <Dialog open={isPickerOpen} onOpenChange={setIsPickerOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-2xl"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            pickerTrigger.current?.focus();
+          }}>
           <DialogHeader>
-            <DialogTitle>{pickerSlot === "left" ? "Add Team" : "Add Opponent Team"}</DialogTitle>
+            <DialogTitle>{selectedPickerTeam ? `Change ${selectedPickerTeam.name}` : pickerSlot === "left" ? "Add first team" : "Add second team"}</DialogTitle>
             <DialogDescription>
               Search by team name, conference, or tags and pick one team.
             </DialogDescription>
@@ -1508,6 +1482,11 @@ export function CompareView({
                 </div>
               )}
             </div>
+            {selectedPickerTeam && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => removeTeam(pickerSlot)}>
+                <XIcon aria-hidden="true" /> Remove {selectedPickerTeam.name}
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>
