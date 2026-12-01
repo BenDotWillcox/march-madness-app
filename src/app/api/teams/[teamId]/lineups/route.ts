@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "@/lib/data/team-repo";
 import { loadTeamScouting } from "@/lib/data/team-scouting";
+import { loadLeagueBenchmarks } from "@/lib/data/league-benchmarks";
 import { currentBasketballSeason } from "@/lib/metrics/team-season";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ teamId: string }> }) {
@@ -14,8 +15,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   });
   if (error) return NextResponse.json({ error: "Lineup refresh is unavailable." }, { status: 503 });
   if (status === "inactive") return NextResponse.json({ error: "Team unavailable." }, { status: 404 });
-  const sheet = await loadTeamScouting(teamId, season);
+  const [sheet, league] = await Promise.all([loadTeamScouting(teamId, season), loadLeagueBenchmarks(season)]);
   return NextResponse.json({
-    lineups: sheet?.lineups ?? null, lineupsFetchedAt: sheet?.lineupsFetchedAt ?? null, queued: status === "queued",
+    lineups: sheet?.lineups ?? null, lineupsFetchedAt: sheet?.lineupsFetchedAt ?? null, league, queued: status === "queued",
   }, { headers: { "Cache-Control": "no-store" } });
 }

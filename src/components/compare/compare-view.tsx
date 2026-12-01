@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Minus, Plus, TrendingDown, TrendingUp, XIcon
 import { TeamNotes } from "@/components/teams/team-notes";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { RatingGauges } from "@/components/teams/rating-gauges";
+import { LineupWorkspace } from "@/components/teams/lineup-workspace";
 import { DirectCompareRadarDialog } from "@/components/compare/direct-compare-radar-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ import { teamTagBadgeClass } from "@/lib/tags";
 import type { TeamNote } from "@/lib/schema/note";
 import { cn } from "@/lib/utils";
 import { type Team } from "@/lib/schema/team";
-import { usesImportedRatings } from "@/lib/metrics/team-season";
+import { currentBasketballSeason, usesImportedRatings } from "@/lib/metrics/team-season";
 import {
   buildTeamTravelProjection,
   collectMissingBracketLocationLabels,
@@ -68,6 +69,7 @@ type CompareViewProps = {
   teams: Team[];
   initialTeamAId?: string;
   initialTeamBId?: string;
+  initialLineupView?: boolean;
   bracketGameId?: string;
   season?: number;
   bracketState?: BracketState;
@@ -929,6 +931,7 @@ export function CompareView({
   teams,
   initialTeamAId,
   initialTeamBId,
+  initialLineupView = false,
   bracketGameId,
   season,
   bracketState,
@@ -958,6 +961,8 @@ export function CompareView({
   });
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isDirectCompareOpen, setIsDirectCompareOpen] = useState(false);
+  const [showLineups, setShowLineups] = useState(initialLineupView);
+  const lineupPanelId = useId();
   const [pickerSlot, setPickerSlot] = useState<PickerSlot>("left");
   const [searchQuery, setSearchQuery] = useState("");
   const [notesByTeamId, setNotesByTeamId] = useState<Record<string, TeamNote[]>>({});
@@ -1409,13 +1414,22 @@ export function CompareView({
       ) : null}
 
       {teamA && teamB ? (
-        <div className="flex justify-center">
+        <div className="flex flex-wrap justify-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => setIsDirectCompareOpen(true)}>
             Compare Directly
           </Button>
+          {season === currentBasketballSeason() && <Button type="button" variant={showLineups ? "default" : "outline"}
+            size="sm" aria-expanded={showLineups} aria-controls={lineupPanelId}
+            onClick={() => setShowLineups((open) => !open)}>Compare lineups</Button>}
         </div>
       ) : null}
 
+      {showLineups && teamA && teamB && season === currentBasketballSeason() && (
+        <div id={lineupPanelId} data-court-surface className="min-w-0 rounded-lg border bg-card p-3 sm:p-5">
+          <LineupWorkspace key={`${season}-${teamA.id}-${teamB.id}`}
+            team={teamA} opponent={teamB} season={season} activeSeason />
+        </div>
+      )}
       {!teamA ? (
         <div data-court-surface className="flex min-h-[50vh] items-center justify-center rounded-lg border border-dashed border-foreground/30">
           <Button

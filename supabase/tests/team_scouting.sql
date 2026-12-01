@@ -20,7 +20,8 @@ begin
   perform cbbd.apply_scouting('previous_roster',jsonb_build_array(base ||
     '{"season":2041,"players":[{"id":15,"name":"A"}]}'),2042,ts);
   perform cbbd.apply_scouting('players',jsonb_build_array(base || '{"athleteId":15,"name":"A",
-    "games":8,"minutes":90,"points":32,"rebounds":{"total":19},"threePointFieldGoals":{"made":2,"attempted":7}}'),2042,ts);
+    "games":8,"minutes":90,"points":32,"rebounds":{"total":19},"threePointFieldGoals":{"made":2,"attempted":7},
+    "freeThrows":{"made":3,"attempted":4}}'),2042,ts);
   perform cbbd.apply_scouting('finals','[
     {"id":18,"season":2042,"homeTeamId":2000000031,"awayTeamId":9999999,"awayTeam":"Visitor","status":"final","startDate":"2042-02-18T01:00Z"},
     {"id":19,"season":2042,"awayTeamId":2000000031,"homeTeamId":9999999,"homeTeam":"Home","status":"final","startDate":"2042-02-19T01:00Z"},
@@ -38,7 +39,9 @@ begin
     or row_data.recent_games#>'{1,players}' is distinct from 'null'::jsonb
     or row_data.recent_games#>'{0,gameId}' is distinct from '19'::jsonb
     or row_data.lineups#>'{0,opponentStats,points}' is distinct from '15'::jsonb
-    or row_data.players#>'{0,threePointFieldGoals,attempted}' is distinct from '7'::jsonb then
+    or row_data.players#>'{0,threePointFieldGoals,attempted}' is distinct from '7'::jsonb
+    or row_data.players#>'{0,freeThrows,made}' is distinct from '3'::jsonb
+    or row_data.players#>'{0,freeThrows,attempted}' is distinct from '4'::jsonb then
     raise exception 'Scouting projections lost a source or mixed identities';
   end if;
   if not exists(select from public.teams where id='scout-test' and cbbd_ratings->>'rank'='7'

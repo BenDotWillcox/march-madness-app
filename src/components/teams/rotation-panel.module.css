@@ -1,0 +1,18 @@
+.table { width: max-content; min-width: 100%; }
+.table thead th { padding: 0; }
+.table thead button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .25rem;
+  width: 100%;
+  padding: .65rem .5rem;
+  cursor: pointer;
+}
+.table thead th:first-child button { justify-content: flex-start; }
+.table thead button:hover { background: #e1e5d6; }
+.table thead button:focus-visible { outline: 2px solid #326046; outline-offset: -3px; }
+.sortArrow { display: inline-block; width: .75em; color: #7c8276; text-align: center; }
+.table [aria-sort] .sortArrow { color: #214e35; }
+.table tr[data-starter] { --row-bg: #dfefdc; }
+.table tr[data-starter] th[scope="row"] { box-shadow: inset 3px 0 #63936b; }

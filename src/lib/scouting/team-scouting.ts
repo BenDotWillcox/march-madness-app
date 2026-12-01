@@ -4,7 +4,7 @@ type RosterPlayer = { id: number; name: string; jersey?: string | null; position
 type SeasonPlayer = {
   athleteId: number; name: string; position?: string | null; games: number; minutes: number;
   points?: number | null; rebounds?: { total?: number | null } | null; assists?: number | null;
-  threePointFieldGoals?: Shooting | null;
+  threePointFieldGoals?: Shooting | null; freeThrows?: Shooting | null;
 };
 type GamePlayer = { athleteId: number; minutes: number | null; starter: boolean | null };
 type RecentGame = { gameId: number; startDate: string; players: GamePlayer[] | null };
@@ -26,19 +26,25 @@ export type ScoutingRow = {
 export type RotationPlayer = {
   id: number; name: string; jersey: string | null; position: string | null; heightInches: number | null;
   minutesPerGame: number; pointsPerGame: number | null; reboundsPerGame: number | null; assistsPerGame: number | null;
-  threesMadePerGame: number | null; threesAttemptedPerGame: number | null;
+  threesMadePerGame: number | null; threesAttemptedPerGame: number | null; threePct: number | null;
+  freeThrowsMadePerGame: number | null; freeThrowsAttemptedPerGame: number | null; freeThrowPct: number | null;
+  recentMpg: number | null;
   isStarter: boolean; isNew: boolean; minutesDoubled: boolean; lastFiveMpg: number | null;
 };
 export type ScoutingLineup = {
+  players: { id: number; name: string; position: string | null; heightInches: number | null }[];
   id: string; names: string[]; minutes: number; possessions: number | null; plusMinus: number | null;
   offensiveRating: number | null; defensiveRating: number | null; netRating: number | null;
   pace: number | null; avgHeightInches: number | null; threePct: number | null; threeAttempts: number | null;
 };
 type ScoringSide = { pointsPerGame: number | null; paintPerGame: number | null; fastBreakPerGame: number | null; offTurnoversPerGame: number | null };
 export type ScoringProfile = { games: number; pace: number | null; offense: ScoringSide; defense: ScoringSide };
-export type TeamScouting = {
-  rotation: RotationPlayer[] | null; lineups: ScoutingLineup[] | null; scoring: ScoringProfile | null;
-  lastGameDate: string | null; lineupsFetchedAt: string | null;
+export type RotationSnapshot = {
+  rotation: RotationPlayer[] | null; lastGameDate: string | null; starterGameDate: string | null;
+  recentGameCount: number; recentGameTarget: number;
+};
+export type TeamScouting = RotationSnapshot & {
+  lineups: ScoutingLineup[] | null; scoring: ScoringProfile | null; lineupsFetchedAt: string | null;
 };
 
 function numeric(value: unknown): value is number {
@@ -48,32 +54,46 @@ function perGame(value: number | null | undefined, games: number) {
   return numeric(value) && value >= 0 && games > 0 ? value / games : null;
 }
 
-function rotation(row: ScoutingRow, roster: Map<number, RosterPlayer>, recent: RecentGame[]) {
-  if (!row.players) return null;
+function shotPercentage(shots: Shooting | null | undefined) {
+  return numeric(shots?.made) && numeric(shots.attempted) && shots.attempted > 0
+    && shots.made >= 0 && shots.made <= shots.attempted ? 100 * shots.made / shots.attempted : null;
+}
+
+type RotationSource = Pick<ScoutingRow, "players" | "roster" | "recent_games" | "previous_roster_ids">;
+
+export function rotationSnapshot(row: RotationSource, teamGames: number | null): RotationSnapshot {
+  const roster = new Map((row.roster ?? []).map((player) => [player.id, player]));
+  const recent = [...(row.recent_games ?? [])].sort((a, b) => Date.parse(b.startDate) - Date.parse(a.startDate)).slice(0, 5);
   const previous = row.previous_roster_ids?.length ? new Set(row.previous_roster_ids) : null;
-  const lastStarters = recent[0]?.players?.filter((p) => p.starter === true) ?? [];
-  const starters = new Set(lastStarters.length === 5 ? lastStarters.map((p) => p.athleteId) : []);
-  const recentMinutes = new Map<number, number>();
-  // Only count an unlisted player as a DNP when each game's box contains a full team's minutes.
-  const complete = recent.length === 5 && recent.every((game) => {
-    if (!game.players) return false;
-    const logged = game.players.reduce((total, p) => total + (p.minutes ?? 0), 0);
-    return logged >= 190 && game.players.every((p) => numeric(p.minutes) && p.minutes >= 0);
-  });
-  if (complete) {
-    for (const game of recent) {
-      for (const p of game.players ?? []) {
-        recentMinutes.set(p.athleteId, (recentMinutes.get(p.athleteId) ?? 0) + (p.minutes ?? 0));
-      }
-    }
+  const starterGame = recent.find(g => g.players?.filter(p => p.starter === true).length === 5);
+  const starters = new Set(starterGame?.players?.filter(p => p.starter === true).map(p => p.athleteId));
+  const boxes = [];
+  for (const game of recent) {
+    if (!game.players?.length) break; // A gap ends the contiguous window of latest games.
+    const minutes = new Map(game.players.map(p => [p.athleteId, p.minutes]));
+    const total = game.players.reduce((sum, p) => sum + (p.minutes ?? 0), 0);
+    // Five players × 40 minutes, with another 25 player-minutes per overtime.
+    // Integer rounding can move the reported total a few minutes in either direction.
+    const expected = 200 + 25 * Math.max(0, Math.round((total - 200) / 25));
+    const complete = Math.abs(total - expected) <= 5 && game.players.every(p => numeric(p.minutes) && p.minutes >= 0);
+    boxes.push({ minutes, complete });
   }
+  const coverage = { lastGameDate: recent[0]?.startDate ?? null, starterGameDate: starterGame?.startDate ?? null,
+    recentGameCount: boxes.length, recentGameTarget: Math.min(5, Math.max(teamGames ?? 5, recent.length)) };
+  if (!row.players) return { ...coverage, rotation: null };
   const players: RotationPlayer[] = [];
   for (const player of row.players) {
     const mpg = perGame(player.minutes, player.games);
     if (mpg === null || mpg < 5) continue;
     const bio = roster.get(player.athleteId);
-    const minutes = recentMinutes.get(player.athleteId) ?? 0;
-    const lastFiveMpg = complete ? minutes / 5 : null;
+    let recentTotal: number | null = 0;
+    for (const box of boxes) {
+      const logged = box.minutes.get(player.athleteId);
+      if (numeric(logged) && logged >= 0) recentTotal += logged;
+      else if (logged !== undefined || !box.complete) { recentTotal = null; break; }
+    }
+    const recentMpg = recentTotal !== null && boxes.length > 0 ? recentTotal / boxes.length : null;
+    const lastFiveMpg = boxes.length === 5 ? recentMpg : null;
     players.push({
       id: player.athleteId, name: player.name, jersey: bio?.jersey ?? null,
       position: bio?.position || player.position || null, heightInches: bio?.height || null,
@@ -81,12 +101,16 @@ function rotation(row: ScoutingRow, roster: Map<number, RosterPlayer>, recent: R
       reboundsPerGame: perGame(player.rebounds?.total, player.games), assistsPerGame: perGame(player.assists, player.games),
       threesMadePerGame: perGame(player.threePointFieldGoals?.made, player.games),
       threesAttemptedPerGame: perGame(player.threePointFieldGoals?.attempted, player.games),
+      threePct: shotPercentage(player.threePointFieldGoals),
+      freeThrowsMadePerGame: perGame(player.freeThrows?.made, player.games),
+      freeThrowsAttemptedPerGame: perGame(player.freeThrows?.attempted, player.games),
+      freeThrowPct: shotPercentage(player.freeThrows),
       isStarter: starters.has(player.athleteId),
       isNew: !!bio && previous !== null && !previous.has(player.athleteId),
-      lastFiveMpg, minutesDoubled: lastFiveMpg !== null && player.minutes >= minutes && lastFiveMpg >= 2 * mpg,
+      recentMpg, lastFiveMpg, minutesDoubled: lastFiveMpg !== null && recentTotal !== null && player.minutes >= recentTotal && lastFiveMpg >= 2 * mpg,
     });
   }
-  return players.sort((a, b) => b.minutesPerGame - a.minutesPerGame || a.name.localeCompare(b.name));
+  return { ...coverage, rotation: players.sort((a, b) => b.minutesPerGame - a.minutesPerGame || a.name.localeCompare(b.name)) };
 }
 
 function lineups(source: SourceLineup[] | null, roster: Map<number, RosterPlayer>): ScoutingLineup[] | null {
@@ -102,6 +126,10 @@ function lineups(source: SourceLineup[] | null, roster: Map<number, RosterPlayer
         ? heights.reduce((sum, h) => sum + h, 0) / 5 : null;
       return {
         id: unit.athletes.map((p) => p.id).sort((a, b) => a - b).join("-"),
+        players: unit.athletes.map((athlete) => {
+          const bio = roster.get(athlete.id);
+          return { id: athlete.id, name: athlete.name, position: bio?.position ?? null, heightInches: bio?.height || null };
+        }),
         names: unit.athletes.map((p) => p.name), minutes: unit.totalSeconds / 60,
         possessions: unit.teamStats?.possessions ?? null,
         plusMinus: numeric(points) && numeric(allowed) ? points - allowed : null,
@@ -122,12 +150,17 @@ function scoringSide(counts: ScoringCounts | null | undefined, games: number): S
 
 export function teamScouting(row: ScoutingRow): TeamScouting {
   const roster = new Map((row.roster ?? []).map((player) => [player.id, player]));
-  const recent = [...(row.recent_games ?? [])].sort((a, b) => Date.parse(b.startDate) - Date.parse(a.startDate)).slice(0, 5);
+  for (const player of row.players ?? []) {
+    const bio = roster.get(player.athleteId);
+    if (!bio?.position && player.position) {
+      roster.set(player.athleteId, { id: player.athleteId, name: player.name, ...bio, position: player.position });
+    }
+  }
   const stats = row.scoring;
   return {
-    rotation: rotation(row, roster, recent), lineups: lineups(row.lineups, roster),
+    ...rotationSnapshot(row, stats?.games ?? null), lineups: lineups(row.lineups, roster),
     scoring: stats && stats.games > 0 ? { games: stats.games, pace: stats.pace,
       offense: scoringSide(stats.teamStats, stats.games), defense: scoringSide(stats.opponentStats, stats.games) } : null,
-    lineupsFetchedAt: row.lineups_fetched_at, lastGameDate: recent[0]?.startDate ?? null,
+    lineupsFetchedAt: row.lineups_fetched_at,
   };
 }

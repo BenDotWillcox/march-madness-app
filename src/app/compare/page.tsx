@@ -13,6 +13,7 @@ type ComparePageProps = {
     teamB?: string;
     bracketGameId?: string;
     season?: string | string[];
+    view?: string;
   }>;
 };
 
@@ -38,6 +39,7 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
         season={season}
         initialTeamAId={params.teamA ?? bracketGame?.home.teamId ?? undefined}
         initialTeamBId={params.teamB ?? bracketGame?.away.teamId ?? undefined}
+        initialLineupView={params.view === "lineups"}
         bracketState={bracketState ?? undefined}
       />
     </div>

@@ -10,7 +10,8 @@ const games = Array.from({ length: 5 }, (_, i) => ({
 }));
 const row = {
   roster, previous_roster_ids: [1, 2, 3, 4, 5], recent_games: games, lineups_fetched_at: null,
-  players: [{ athleteId: 1, name: "Player 1", games: 10, minutes: 50, points: 0 },
+  players: [{ athleteId: 1, name: "Player 1", games: 10, minutes: 50, points: 0,
+    freeThrows: { made: 4, attempted: 5 }, threePointFieldGoals: { made: 2, attempted: 8 } },
     { athleteId: 2, name: "Player 2", games: 10, minutes: 49 },
     { athleteId: 6, name: "Player 6", games: 10, minutes: 295 }],
   scoring: { games: 10, pace: 70, teamStats: { points: { total: 720, inPaint: 300, offTurnovers: 80, fastBreak: 0 } } },
@@ -33,10 +34,39 @@ test("uses five MPG inclusively, athlete IDs across rosters and the latest game'
   assert.equal(starter.assistsPerGame, null);
 });
 
-test("incomplete box or roster coverage cannot manufacture markers", () => {
+test("a pending last game keeps recent minutes empty and dates starters to their confirmed game", () => {
   const incomplete = teamScouting({ ...row, recent_games: [...games.slice(0, 4), { ...games[4], players: null }],
     previous_roster_ids: [] });
-  assert.ok(incomplete.rotation.every((p) => !p.isNew && !p.isStarter && !p.minutesDoubled && p.lastFiveMpg === null));
+  assert.ok(incomplete.rotation.every((p) => !p.isNew && !p.minutesDoubled && p.lastFiveMpg === null && p.recentMpg === null));
+  assert.equal(incomplete.lastGameDate, games[4].startDate);
+  assert.equal(incomplete.starterGameDate, games[3].startDate);
+  assert.equal(incomplete.rotation.find(p => p.id === 1).isStarter, true);
+  assert.equal(incomplete.recentGameCount, 0);
+});
+
+test("reports partial recent coverage without averaging across a gap or marking five-game increases", () => {
+  const partial = teamScouting({ ...row, recent_games: [...games.slice(0, 2), { ...games[2], players: null }, ...games.slice(3)] });
+  assert.equal(partial.recentGameCount, 2);
+  assert.equal(partial.recentGameTarget, 5);
+  const starter = partial.rotation.find(p => p.id === 1);
+  assert.equal(starter.recentMpg, 10);
+  assert.equal(starter.lastFiveMpg, null);
+  assert.equal(starter.minutesDoubled, false);
+});
+
+test("a partial team box supports a player's recorded minutes but cannot establish an unlisted player sat out", () => {
+  const partial = teamScouting({ ...row, recent_games: [{ ...games[4], players: [games[4].players[0]] }, ...games.slice(0, 4)] });
+  assert.equal(partial.rotation.find(p => p.id === 1).lastFiveMpg, 10);
+  assert.equal(partial.rotation.find(p => p.id === 6).lastFiveMpg, null);
+});
+
+test("player shooting rates use season totals and distinguish zero attempts from zero makes", () => {
+  const [_, shooter] = teamScouting(row).rotation;
+  assert.deepEqual([shooter.freeThrowsMadePerGame, shooter.freeThrowsAttemptedPerGame, shooter.freeThrowPct, shooter.threePct], [.4,.5,80,25]);
+  const zero = teamScouting({ ...row, players: [{ ...row.players[0], freeThrows: { made: 0, attempted: 0 }, threePointFieldGoals: { made: 0, attempted: 5 } }] }).rotation[0];
+  assert.equal(zero.threePct, 0);
+  assert.equal(zero.freeThrowPct, null);
+  assert.equal(zero.freeThrowsAttemptedPerGame, 0);
 });
 
 test("computes raw plus/minus, full five-player height and shooting on actual attempts", () => {
@@ -45,6 +75,8 @@ test("computes raw plus/minus, full five-player height and shooting on actual at
   assert.equal(scout.lineups[0].netRating, 3.4);
   assert.equal(scout.lineups[0].avgHeightInches, 75);
   assert.equal(scout.lineups[0].threePct, 40);
+  const partialRoster = teamScouting({ ...row, players: [{ ...row.players[0], position: "PG" }] });
+  assert.deepEqual(partialRoster.lineups[0].players[0], { id: 1, name: "Player 1", heightInches: 73, position: "PG" });
   const incomplete = teamScouting({ ...row, roster: roster.slice(0, 4), lineups: [
     { ...row.lineups[0], teamStats: { threePointers: { made: 0, attempted: 0 } } },
   ] });

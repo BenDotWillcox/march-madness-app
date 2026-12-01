@@ -1,0 +1,14 @@
+.workspace { display: grid; gap: 1.1rem; min-width: 0; }
+.tableHeader { display: flex; gap: .65rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.tableHeader p, .status { font-size: .82rem; color: #4d594c; }
+.status { padding: .65rem .9rem; border-inline-start: 3px solid #9aa78f; background: #f2f1e7; }
+.status button { margin-inline-start: .6rem; cursor: pointer; text-decoration: underline; }
+.shortcuts, .teamSwitch { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.shortcuts button, .teamSwitch button { border-radius: .4rem; padding: .35rem .6rem; cursor: pointer; }
+.shortcuts button { border: 1px solid #c4cbbc; font-size: .78rem; color: #36513b; }
+.shortcuts button b { margin-inline-start: .25rem; font-variant-numeric: tabular-nums; }
+.shortcuts button[aria-pressed="true"] { background: #e7eddf; border-color: #92a488; }
+.teamSwitch { border-bottom: 1px solid var(--border); padding-bottom: .6rem; }
+.teamSwitch button { color: #425244; font-size: .9rem; font-weight: 650; }
+.teamSwitch button[aria-pressed="true"] { background: #224a37; color: #fffdf5; }
+.workspace button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
