@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { XIcon } from "lucide-react";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -12,7 +11,6 @@ import {
   Tooltip,
 } from "recharts";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   createRadarBounds,
   normalizeRadarToPercent,
@@ -21,11 +19,8 @@ import {
 } from "@/lib/metrics/rating-normalization";
 import type { Team } from "@/lib/schema/team";
 import { teamColorInk } from "@/lib/team-color";
-import { cn } from "@/lib/utils";
 
-type DirectCompareRadarDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+type DirectCompareRadarProps = {
   teams: Team[];
   teamA: Team;
   teamB: Team;
@@ -78,7 +73,7 @@ function formatNormalized(value: number) {
   return `${Math.round(value)}%`;
 }
 
-export function DirectCompareRadarDialog({ open, onOpenChange, teams, teamA, teamB }: DirectCompareRadarDialogProps) {
+export function DirectCompareRadar({ teams, teamA, teamB }: DirectCompareRadarProps) {
   const [mode, setMode] = useState<CompareMode>("like-for-like");
   const radarBounds = useMemo(() => createRadarBounds(teams), [teams]);
   const teamAColor = teamColorInk(teamA.teamColor);
@@ -184,129 +179,108 @@ export function DirectCompareRadarDialog({ open, onOpenChange, teams, teamA, tea
   const chartData = mode === "counterpart" ? counterpartData : likeForLikeData;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="!top-0 !left-0 !translate-x-0 !translate-y-0 h-dvh w-screen !max-w-none rounded-none border-0 overflow-y-auto bg-card p-4 sm:p-6"
-        showCloseButton={false}
-      >
-        <DialogHeader className="space-y-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <DialogTitle>Direct Team Radar Compare</DialogTitle>
-              <DialogDescription>
-                Overlay both teams on one radar to compare shape and matchup edges immediately.
-              </DialogDescription>
-            </div>
+    <section data-court-surface aria-label="Direct team radar comparison" className="min-w-0 space-y-4 rounded-lg border bg-card p-3 sm:p-5">
+      <header className="space-y-3">
+        <h2 className="text-xl font-semibold tracking-tight">Team radar comparison</h2>
+        <div className="space-y-2">
+          <div role="group" aria-label="Radar chart mode" className="inline-flex max-w-full flex-wrap gap-1 rounded-md border p-1">
             <Button
               type="button"
-              variant="ghost"
-              size="icon"
-              className="shrink-0"
-              onClick={() => onOpenChange(false)}
-              aria-label="Close direct compare"
+              size="sm"
+              variant={mode === "like-for-like" ? "default" : "ghost"}
+              aria-pressed={mode === "like-for-like"}
+              onClick={() => setMode("like-for-like")}
             >
-              <XIcon className="size-4" />
+              Like-for-like
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={mode === "counterpart" ? "default" : "ghost"}
+              aria-pressed={mode === "counterpart"}
+              onClick={() => setMode("counterpart")}
+            >
+              Offense vs Opponent Defense
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            {mode === "counterpart"
+              ? `Each axis matches ${teamA.name}’s offense against ${teamB.name}’s defense or the reverse.`
+              : "Both teams are plotted against identical metric axes."}
+          </p>
+        </div>
+      </header>
 
-          <div className="space-y-2">
-            <div className="inline-flex rounded-md border p-1">
-              <Button
-                type="button"
-                size="sm"
-                variant={mode === "like-for-like" ? "default" : "ghost"}
-                onClick={() => setMode("like-for-like")}
-              >
-                Like-for-like
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={mode === "counterpart" ? "default" : "ghost"}
-                onClick={() => setMode("counterpart")}
-              >
-                Offense vs Opponent Defense
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {mode === "counterpart"
-                ? `Each pair is shown in both directions: ${teamA.name} offense vs ${teamB.name} defense, and the mirrored reverse axis on the opposite side.`
-                : "Both teams are plotted against identical metric axes."}
-            </p>
-          </div>
-        </DialogHeader>
-
-        <div className="space-y-4 rounded-md border p-3">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="inline-flex items-center gap-2 rounded-md border px-2 py-1">
-              <span className="w-6 border-t-[3px]" style={{ borderColor: teamAColor }} aria-hidden="true" />
-              <span className="font-medium">{teamA.name}</span>
-            </span>
-            <span className="inline-flex items-center gap-2 rounded-md border px-2 py-1">
-              <span className="w-6 border-t-[3px] border-dashed" style={{ borderColor: teamBColor }} aria-hidden="true" />
-              <span className="font-medium">{teamB.name}</span>
-            </span>
-          </div>
-
-          <div className="h-[80vh] min-h-[560px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={chartData} outerRadius="70%">
-                <PolarGrid stroke="var(--border)" />
-                <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
-                <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-                <Tooltip
-                  cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }}
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload?.length) {
-                      return null;
-                    }
-
-                    const datum = payload[0]?.payload as RadarCompareDatum | undefined;
-                    if (!datum) {
-                      return null;
-                    }
-
-                    return (
-                      <div className="space-y-1 rounded-md border bg-popover px-2 py-1.5 text-xs shadow-sm">
-                        <p className="font-medium">{label}</p>
-                        <p className="text-muted-foreground">
-                          {teamA.name} {datum.teamAStatLabel}: {formatRaw(datum.teamARaw)} ({formatNormalized(datum.teamAScore)})
-                        </p>
-                        <p className="text-muted-foreground">
-                          {teamB.name} {datum.teamBStatLabel}: {formatRaw(datum.teamBRaw)} ({formatNormalized(datum.teamBScore)})
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-                <Radar
-                  name={teamA.name}
-                  dataKey="teamAScore"
-                  stroke={teamAColor}
-                  strokeWidth={2.5}
-                  fill={teamAColor}
-                  fillOpacity={0.18}
-                  dot={{ r: 2.5, fill: teamAColor, stroke: "var(--card)", strokeWidth: 1 }}
-                />
-                <Radar
-                  name={teamB.name}
-                  dataKey="teamBScore"
-                  stroke={teamBColor}
-                  strokeWidth={2.5}
-                  strokeDasharray="7 4"
-                  fill={teamBColor}
-                  fillOpacity={0.12}
-                  dot={{ r: 3, fill: "var(--card)", stroke: teamBColor, strokeWidth: 1.5 }}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
+      <div className="space-y-4 rounded-md border p-3">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <span className="inline-flex items-center gap-2 rounded-md border px-2 py-1">
+            <span className="w-6 border-t-[3px]" style={{ borderColor: teamAColor }} aria-hidden="true" />
+            <span className="font-medium">{teamA.name}</span>
+          </span>
+          <span className="inline-flex items-center gap-2 rounded-md border px-2 py-1">
+            <span className="w-6 border-t-[3px] border-dashed" style={{ borderColor: teamBColor }} aria-hidden="true" />
+            <span className="font-medium">{teamB.name}</span>
+          </span>
         </div>
 
-        <p className={cn("text-xs text-muted-foreground")}>
-          Scores are normalized across all teams from 0-100 to make radar overlays comparable across stats.
-        </p>
-      </DialogContent>
-    </Dialog>
+        <div className="h-[clamp(20rem,62vh,40rem)] w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <RadarChart data={chartData} outerRadius="70%" margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
+              <PolarGrid stroke="var(--border)" />
+              <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, width: 54, fill: "var(--muted-foreground)" }} />
+              <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+              <Tooltip
+                cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }}
+                content={({ active, payload, label }) => {
+                  if (!active || !payload?.length) {
+                    return null;
+                  }
+
+                  const datum = payload[0]?.payload as RadarCompareDatum | undefined;
+                  if (!datum) {
+                    return null;
+                  }
+
+                  return (
+                    <div className="space-y-1 rounded-md border bg-popover px-2 py-1.5 text-xs shadow-sm">
+                      <p className="font-medium">{label}</p>
+                      <p className="text-muted-foreground">
+                        {teamA.name} {datum.teamAStatLabel}: {formatRaw(datum.teamARaw)} ({formatNormalized(datum.teamAScore)})
+                      </p>
+                      <p className="text-muted-foreground">
+                        {teamB.name} {datum.teamBStatLabel}: {formatRaw(datum.teamBRaw)} ({formatNormalized(datum.teamBScore)})
+                      </p>
+                    </div>
+                  );
+                }}
+              />
+              <Radar
+                name={teamA.name}
+                dataKey="teamAScore"
+                stroke={teamAColor}
+                strokeWidth={2.5}
+                fill={teamAColor}
+                fillOpacity={0.18}
+                dot={{ r: 2.5, fill: teamAColor, stroke: "var(--card)", strokeWidth: 1 }}
+              />
+              <Radar
+                name={teamB.name}
+                dataKey="teamBScore"
+                stroke={teamBColor}
+                strokeWidth={2.5}
+                strokeDasharray="7 4"
+                fill={teamBColor}
+                fillOpacity={0.12}
+                dot={{ r: 3, fill: "var(--card)", stroke: teamBColor, strokeWidth: 1.5 }}
+              />
+            </RadarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        A score of 100 marks the strongest value for each metric across the teams in this season.
+      </p>
+    </section>
   );
 }

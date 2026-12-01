@@ -7,6 +7,7 @@ import type { LeagueBenchmarks } from "@/lib/scouting/league-benchmarks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { TeamScouting } from "@/lib/scouting/team-scouting";
 import styles from "./scouting-tabs.module.css";
+import tabStyles from "@/components/ui/court-tabs.module.css";
 
 function number(value: number | null | undefined) {
   return value == null ? "—" : value.toFixed(1);
@@ -60,8 +61,8 @@ type ScoutingTabsProps = {
 
 export function ScoutingTabs({ data, league, children, team, season, activeSeason }: ScoutingTabsProps) {
   return (
-    <Tabs defaultValue="core" className={styles.tabs}>
-      <TabsList className={styles.tabList} aria-label="Team sheet sections">
+    <Tabs defaultValue="core" className={tabStyles.tabs}>
+      <TabsList className={tabStyles.tabList} aria-label="Team sheet sections">
         <TabsTrigger value="core">Core Metrics</TabsTrigger>
         <TabsTrigger value="rotation">Rotation</TabsTrigger>
         <TabsTrigger value="lineups">Lineup Data</TabsTrigger>

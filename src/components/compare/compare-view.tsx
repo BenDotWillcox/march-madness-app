@@ -2,12 +2,14 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Minus, Plus, TrendingDown, TrendingUp, XIcon } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, TrendingDown, TrendingUp, XIcon } from "lucide-react";
 import { TeamNotes } from "@/components/teams/team-notes";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { RatingGauges } from "@/components/teams/rating-gauges";
 import { LineupWorkspace } from "@/components/teams/lineup-workspace";
-import { DirectCompareRadarDialog } from "@/components/compare/direct-compare-radar-dialog";
+import { DirectCompareRadar } from "@/components/compare/direct-compare-radar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import tabStyles from "@/components/ui/court-tabs.module.css";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -953,16 +955,14 @@ export function CompareView({
     return null;
   });
   const [rightTeamId, setRightTeamId] = useState<string | null>(() => {
-    if (!validInitialTeamBId || validInitialTeamBId === validInitialTeamAId) {
+    if (!validInitialTeamAId || !validInitialTeamBId || validInitialTeamBId === validInitialTeamAId) {
       return null;
     }
 
     return validInitialTeamBId;
   });
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [isDirectCompareOpen, setIsDirectCompareOpen] = useState(false);
-  const [showLineups, setShowLineups] = useState(initialLineupView);
-  const lineupPanelId = useId();
+  const [view, setView] = useState(initialLineupView && leftTeamId && rightTeamId ? "lineups" : "side-by-side");
   const [pickerSlot, setPickerSlot] = useState<PickerSlot>("left");
   const [searchQuery, setSearchQuery] = useState("");
   const [notesByTeamId, setNotesByTeamId] = useState<Record<string, TeamNote[]>>({});
@@ -1133,6 +1133,7 @@ export function CompareView({
   }
 
   function removeTeam(slot: PickerSlot) {
+    setView("side-by-side");
     if (slot === "left") {
       if (rightTeamId) {
         setLeftTeamId(rightTeamId);
@@ -1327,141 +1328,144 @@ export function CompareView({
   }
 
   return (
-    <div className="space-y-5">
-      {bracketGameId && season ? (
-        bettingGame ? (
-          <BettingPanel game={bettingGame} teams={teams} loading={isBettingLoading} error={bettingError} />
-        ) : (
-          <section className="rounded-lg border bg-card p-4">
-            <h4 className="text-base font-semibold">Betting Context</h4>
-            {isBettingLoading ? (
-              <p className="mt-1 text-sm text-muted-foreground">Loading betting lines...</p>
-            ) : (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {bettingError ?? "No betting row found for this matchup yet."}
-              </p>
-            )}
-          </section>
-        )
-      ) : null}
-      {bracketState && (projectedTravelA || projectedTravelB) ? (
-        <section className="rounded-lg border bg-card p-4">
-          <h4 className="text-base font-semibold">{bracketState.year} Travel Distance Projection</h4>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Assumes each selected team keeps advancing through its bracket path.
-          </p>
-          <div className="mt-3 space-y-2">
-            {projectedTravelA && teamA ? (
-              <CompareTravelLine
-                teamName={teamA.name}
-                teamTravelHref={`/teams/${encodeURIComponent(teamA.id)}?travelSeason=${bracketState.year}#tournament-travel`}
-                projection={projectedTravelA}
-                highlightedGameId={bracketGameId}
-                accentColor={teamColorInk(teamA.teamColor)}
-              />
-            ) : null}
-            {projectedTravelB && teamB ? (
-              <CompareTravelLine
-                teamName={teamB.name}
-                teamTravelHref={`/teams/${encodeURIComponent(teamB.id)}?travelSeason=${bracketState.year}#tournament-travel`}
-                projection={projectedTravelB}
-                highlightedGameId={bracketGameId}
-                accentColor={teamColorInk(teamB.teamColor)}
-              />
-            ) : null}
-            <div className="rounded-md border p-2 text-sm">
-              <p className="text-xs text-muted-foreground">Travel gap to this point</p>
-              <p className="font-semibold">
-                {(() => {
-                  const aThrough = projectedTravelA
-                    ? travelMilesThroughGame(projectedTravelA, bracketGameId)
-                    : null;
-                  const bThrough = projectedTravelB
-                    ? travelMilesThroughGame(projectedTravelB, bracketGameId)
-                    : null;
-                  const a = aThrough ? (aThrough.miles ?? aThrough.knownMiles) : undefined;
-                  const b = bThrough ? (bThrough.miles ?? bThrough.knownMiles) : undefined;
-                  if (a === undefined || b === undefined) {
-                    return "Need both teams to calculate travel gap to this point.";
-                  }
-                  const delta = a - b;
-                  if (delta === 0) {
-                    return `${teamA?.name ?? "Team A"} and ${teamB?.name ?? "Team B"} have traveled the same distance to this point of the tournament.`;
-                  }
-                  const leaderName = delta > 0 ? (teamA?.name ?? "Team A") : (teamB?.name ?? "Team B");
-                  const trailingName = delta > 0 ? (teamB?.name ?? "Team B") : (teamA?.name ?? "Team A");
-                  return `${leaderName} has traveled ${Math.abs(delta).toLocaleString()} more miles than ${trailingName} to this point of the tournament.`;
-                })()}
-              </p>
-            </div>
-          </div>
-          {missingBracketLocations.length > 0 ? (
-            <p className="mt-2 text-xs text-amber-800">
-              Missing site coordinates: {missingBracketLocations.join(", ")}
-            </p>
-          ) : null}
-        </section>
-      ) : null}
-
-      {teamA && teamB ? (
-        <DirectCompareRadarDialog
-          open={isDirectCompareOpen}
-          onOpenChange={setIsDirectCompareOpen}
-          teams={teams}
-          teamA={teamA}
-          teamB={teamB}
-        />
-      ) : null}
-
-      {teamA && teamB ? (
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setIsDirectCompareOpen(true)}>
-            Compare Directly
-          </Button>
-          {season === currentBasketballSeason() && <Button type="button" variant={showLineups ? "default" : "outline"}
-            size="sm" aria-expanded={showLineups} aria-controls={lineupPanelId}
-            onClick={() => setShowLineups((open) => !open)}>Compare lineups</Button>}
-        </div>
-      ) : null}
-
-      {showLineups && teamA && teamB && season === currentBasketballSeason() && (
-        <div id={lineupPanelId} data-court-surface className="min-w-0 rounded-lg border bg-card p-3 sm:p-5">
-          <LineupWorkspace key={`${season}-${teamA.id}-${teamB.id}`}
-            team={teamA} opponent={teamB} season={season} activeSeason />
+    <Tabs value={view} onValueChange={setView} className={tabStyles.tabs}>
+      <TabsList className={tabStyles.tabList} aria-label="Comparison view">
+        <TabsTrigger value="side-by-side">Side by Side</TabsTrigger>
+        <TabsTrigger value="direct" disabled={!teamA || !teamB}>Compare Directly</TabsTrigger>
+        <TabsTrigger value="lineups" disabled={!teamA || !teamB}>Compare lineups</TabsTrigger>
+      </TabsList>
+      {view !== "side-by-side" && teamA && teamB && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Matchup teams">
+          {([["left", teamA], ["right", teamB]] as const).map(([slot, team]) => (
+            <Button key={slot} type="button" variant="outline" size="sm"
+              aria-label={`Change ${team.name}`} onClick={() => openPicker(slot)}>
+              <TeamNameWithLogo teamName={team.name} /><ChevronDown aria-hidden="true" />
+            </Button>
+          ))}
         </div>
       )}
-      {!teamA ? (
-        <div data-court-surface className="flex min-h-[50vh] items-center justify-center rounded-lg border border-dashed border-foreground/30">
-          <Button
-            type="button"
-            size="lg"
-            onClick={() => openPicker("left")}
-            aria-label="Add first team"
-          >
-            <Plus aria-hidden="true" /> Add first team
-          </Button>
-        </div>
-      ) : teamB ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {teamSheet(teamA, teamB, "left")}
-          {teamSheet(teamB, teamA, "right")}
-        </div>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_12rem]">
-          {teamSheet(teamA, null, "left")}
-          <div data-court-surface className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-foreground/30">
+      <TabsContent value="side-by-side" className="min-w-0 space-y-5">
+        {bracketGameId && season ? (
+          bettingGame ? (
+            <BettingPanel game={bettingGame} teams={teams} loading={isBettingLoading} error={bettingError} />
+          ) : (
+            <section className="rounded-lg border bg-card p-4">
+              <h4 className="text-base font-semibold">Betting Context</h4>
+              {isBettingLoading ? (
+                <p className="mt-1 text-sm text-muted-foreground">Loading betting lines...</p>
+              ) : (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {bettingError ?? "No betting row found for this matchup yet."}
+                </p>
+              )}
+            </section>
+          )
+        ) : null}
+        {bracketState && (projectedTravelA || projectedTravelB) ? (
+          <section className="rounded-lg border bg-card p-4">
+            <h4 className="text-base font-semibold">{bracketState.year} Travel Distance Projection</h4>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Assumes each selected team keeps advancing through its bracket path.
+            </p>
+            <div className="mt-3 space-y-2">
+              {projectedTravelA && teamA ? (
+                <CompareTravelLine
+                  teamName={teamA.name}
+                  teamTravelHref={`/teams/${encodeURIComponent(teamA.id)}?travelSeason=${bracketState.year}#tournament-travel`}
+                  projection={projectedTravelA}
+                  highlightedGameId={bracketGameId}
+                  accentColor={teamColorInk(teamA.teamColor)}
+                />
+              ) : null}
+              {projectedTravelB && teamB ? (
+                <CompareTravelLine
+                  teamName={teamB.name}
+                  teamTravelHref={`/teams/${encodeURIComponent(teamB.id)}?travelSeason=${bracketState.year}#tournament-travel`}
+                  projection={projectedTravelB}
+                  highlightedGameId={bracketGameId}
+                  accentColor={teamColorInk(teamB.teamColor)}
+                />
+              ) : null}
+              <div className="rounded-md border p-2 text-sm">
+                <p className="text-xs text-muted-foreground">Travel gap to this point</p>
+                <p className="font-semibold">
+                  {(() => {
+                    const aThrough = projectedTravelA
+                      ? travelMilesThroughGame(projectedTravelA, bracketGameId)
+                      : null;
+                    const bThrough = projectedTravelB
+                      ? travelMilesThroughGame(projectedTravelB, bracketGameId)
+                      : null;
+                    const a = aThrough ? (aThrough.miles ?? aThrough.knownMiles) : undefined;
+                    const b = bThrough ? (bThrough.miles ?? bThrough.knownMiles) : undefined;
+                    if (a === undefined || b === undefined) {
+                      return "Need both teams to calculate travel gap to this point.";
+                    }
+                    const delta = a - b;
+                    if (delta === 0) {
+                      return `${teamA?.name ?? "Team A"} and ${teamB?.name ?? "Team B"} have traveled the same distance to this point of the tournament.`;
+                    }
+                    const leaderName = delta > 0 ? (teamA?.name ?? "Team A") : (teamB?.name ?? "Team B");
+                    const trailingName = delta > 0 ? (teamB?.name ?? "Team B") : (teamA?.name ?? "Team A");
+                    return `${leaderName} has traveled ${Math.abs(delta).toLocaleString()} more miles than ${trailingName} to this point of the tournament.`;
+                  })()}
+                </p>
+              </div>
+            </div>
+            {missingBracketLocations.length > 0 ? (
+              <p className="mt-2 text-xs text-amber-800">
+                Missing site coordinates: {missingBracketLocations.join(", ")}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
+        {!teamA ? (
+          <div data-court-surface className="flex min-h-[50vh] items-center justify-center rounded-lg border border-dashed border-foreground/30">
             <Button
               type="button"
-              variant="outline"
-              onClick={() => openPicker("right")}
-              aria-label="Add second team"
+              size="lg"
+              onClick={() => openPicker("left")}
+              aria-label="Add first team"
             >
-              <Plus aria-hidden="true" /> Add opponent
+              <Plus aria-hidden="true" /> Add first team
             </Button>
           </div>
-        </div>
-      )}
+        ) : teamB ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {teamSheet(teamA, teamB, "left")}
+            {teamSheet(teamB, teamA, "right")}
+          </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_12rem]">
+            {teamSheet(teamA, null, "left")}
+            <div data-court-surface className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-foreground/30">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openPicker("right")}
+                aria-label="Add second team"
+              >
+                <Plus aria-hidden="true" /> Add opponent
+              </Button>
+            </div>
+          </div>
+        )}
 
+      </TabsContent>
+      <TabsContent value="direct" className="min-w-0">
+        {teamA && teamB && <DirectCompareRadar teams={teams} teamA={teamA} teamB={teamB} />}
+      </TabsContent>
+      <TabsContent value="lineups" forceMount hidden={view !== "lineups"} className="min-w-0 data-[state=inactive]:hidden">
+        {teamA && teamB && (
+          <div data-court-surface className="rounded-lg border bg-card p-3 sm:p-5">
+            {season === currentBasketballSeason() ? (
+              <LineupWorkspace key={`${season}-${teamA.id}-${teamB.id}`}
+                team={teamA} opponent={teamB} season={season} activeSeason={view === "lineups"} />
+            ) : <p className="text-sm text-muted-foreground">Lineup data is unavailable for this season.</p>}
+          </div>
+        )}
+      </TabsContent>
       <Dialog open={isPickerOpen} onOpenChange={setIsPickerOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -1503,6 +1507,6 @@ export function CompareView({
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </Tabs>
   );
 }

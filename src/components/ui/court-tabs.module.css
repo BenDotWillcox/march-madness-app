@@ -1,0 +1,25 @@
+.tabs { min-width: 0; gap: 1.1rem; }
+.tabs .tabList {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+  height: auto;
+  padding: .25rem;
+  border: 1px solid #d1c8b4;
+  border-radius: .65rem;
+  background: #f0eadc;
+}
+.tabList [role="tab"] {
+  min-height: 2.65rem;
+  height: auto;
+  padding: .45rem;
+  color: #455445;
+  font-size: clamp(.74rem, 1.5vw, .94rem);
+  font-weight: 650;
+  white-space: normal;
+  line-height: 1.18;
+  cursor: pointer;
+}
+.tabList [role="tab"][data-state="active"] { background: #214735; color: #fffdf4; }
+.tabList [role="tab"]:disabled { cursor: default; }

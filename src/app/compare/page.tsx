@@ -30,7 +30,6 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
         <div>
           <p className="court-kicker">{season - 1}–{String(season).slice(-2)} season <span>/</span> {season === currentSeason ? "Division I" : "Tournament archive"}</p>
           <h1 className="court-title">Compare teams</h1>
-          <p className="court-deck">See how two teams match up, side by side.</p>
         </div>
       </div>
 
