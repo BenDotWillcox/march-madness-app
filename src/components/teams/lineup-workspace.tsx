@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import type { ScoutingLineup, TeamScouting } from "@/lib/scouting/team-scouting";
 import type { LeagueBenchmarks } from "@/lib/scouting/league-benchmarks";
+import { teamColorFill } from "@/lib/team-color";
 import { LineupCourt, LineupTable } from "./lineup-board";
 import { LineupVersatility } from "./lineup-versatility";
+import { TeamNameWithLogo } from "./team-name-with-logo";
 import styles from "./lineup-workspace.module.css";
 
 export type LineupTeam = { id: string; name: string; teamColor?: string | null };
@@ -102,8 +104,14 @@ export function LineupWorkspace({ team, opponent, season, activeSeason, initial,
           </p>
         ))}
         {opponent && <div className={styles.teamSwitch} role="group" aria-label="Choose a team’s lineup table">
-          {sides.map(({ team: t }, index) => <button type="button" key={t.id} aria-pressed={t.id === shown.team.id}
-            onClick={() => setSide(index === 0 ? "home" : "away")}>{t.name}</button>)}
+          {sides.map(({ team: t }, index) => {
+            const selected = t.id === shown.team.id;
+            return <button type="button" key={t.id} aria-label={t.name} aria-pressed={selected}
+              style={selected ? teamColorFill(t.teamColor) : undefined}
+              onClick={() => setSide(index === 0 ? "home" : "away")}>
+              <TeamNameWithLogo teamName={t.name} className={styles.teamLabel} logoSize={28} />
+            </button>;
+          })}
         </div>}
         {shown.state.units?.length && shown.state.selected ? <>
           <div className={styles.tableHeader}>

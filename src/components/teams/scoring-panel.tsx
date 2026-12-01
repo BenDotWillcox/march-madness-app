@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import type { ScoringMedians } from "@/lib/scouting/scoring-mix";
 import type { ScoringProfile } from "@/lib/scouting/team-scouting";
 import styles from "./scoring-panel.module.css";
@@ -48,8 +48,16 @@ export function ScoringPanel({ teamName, profile, medians }: {
       const median = benchmark?.value ?? null;
       const low = benchmark?.min ?? null;
       const high = benchmark?.max ?? null;
+      // Keep the caption rows stable when switching units.
+      const centeredInBothModes = (["share", "per100"] as const).every(unit => {
+        const bounds = medians?.[unit][side][category.key];
+        if (!bounds) return true;
+        const position = rangePosition(bounds.value, bounds.min, bounds.max);
+        return position == null || (position >= 30 && position <= 70);
+      });
       return { ...category, side, value, low, median, high, teams: benchmark?.teams ?? 0,
         percentile: benchmark?.percentile ?? null,
+        centeredInBothModes,
         fill: rangePosition(value, low, high), tick: rangePosition(median, low, high),
         gap: value != null && median != null ? value - median : null };
     });
@@ -94,12 +102,9 @@ export function ScoringPanel({ teamName, profile, medians }: {
                 <li key={row.key}>
                   <div className={styles.rowTitle}>
                     <span>{row.label}</span>
-                    <div className={styles.benchmarks}>
-                      <span className={styles.percentile}>
-                        D1 percentile {row.percentile == null ? "—" : Number(row.percentile.toFixed(1))}
-                      </span>
-                      <span className={styles.medianKey}>D1 median {reading(row.median, mode)}</span>
-                    </div>
+                    <span className={styles.percentile}>
+                      D1 percentile {row.percentile == null ? "—" : Number(row.percentile.toFixed(1))}
+                    </span>
                     <span className={styles.teamValue}>
                       <strong>{reading(row.value, mode)}</strong>
                       {row.gap != null && <span className={styles.gap} title="Difference from the D1 median">
@@ -107,13 +112,16 @@ export function ScoringPanel({ teamName, profile, medians }: {
                       </span>}
                     </span>
                   </div>
-                  <div className={styles.track} aria-hidden="true" data-unavailable={(row.fill == null && row.tick == null) || undefined}>
-                    {row.fill != null && <span className={styles.bar} data-low={row.fill === 0 || undefined} style={{ width: `${row.fill}%` }} />}
-                    {row.tick != null && <span className={styles.tick} style={{ left: `${row.tick}%` }} />}
-                  </div>
-                  <div className={styles.rowFoot}>
-                    <span>D1 low {reading(row.low, mode)}</span>
-                    <span>D1 high {reading(row.high, mode)}</span>
+                  <div className={styles.range} style={{ "--median-x": `${row.tick ?? 50}cqw` } as CSSProperties}>
+                    <div className={styles.track} aria-hidden="true" data-unavailable={(row.fill == null && row.tick == null) || undefined}>
+                      {row.fill != null && <span className={styles.bar} data-low={row.fill === 0 || undefined} style={{ width: `${row.fill}%` }} />}
+                      {row.tick != null && <span className={styles.tick} />}
+                    </div>
+                    <div className={styles.rowFoot} data-single-line={row.centeredInBothModes || undefined}>
+                      <span>D1 low {reading(row.low, mode)}</span>
+                      <span className={styles.medianCaption}>D1 median {reading(row.median, mode)}</span>
+                      <span>D1 high {reading(row.high, mode)}</span>
+                    </div>
                   </div>
                 </li>
               ))}
