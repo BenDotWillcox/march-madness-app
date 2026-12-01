@@ -58,11 +58,15 @@ function Court({ teams }: { teams: CourtTeam[] }) {
   const drag = useRef<Drag | null>(null);
   const [moved, setMoved] = useState<Record<string, Point>>({});
   const [active, setActive] = useState<string | null>(null);
-  const [focusedPlayer, setFocusedPlayer] = useState("");
+  const [focusedPlayer, setFocusedPlayer] = useState<string | null>(null);
   const hint = useId();
   const placements = useMemo(() => teams.map((team, side) => ({
     ...team, ink: teamColorInk(team.color || (side === 0 ? "#214e3c" : "#994824")),
-    spots: assignCourtPositions(team.lineup.players),
+    spots: assignCourtPositions(team.lineup.players).map(spot => ({
+      ...spot,
+      key: side + "/" + team.teamId + "/" + spot.player.id,
+      detail: [spot.player.name, spot.label, bio(spot.player)].filter(Boolean).join(" · "),
+    })),
   })), [teams]);
 
   function move(key: string, next: Point, button: HTMLButtonElement) {
@@ -132,8 +136,7 @@ function Court({ teams }: { teams: CourtTeam[] }) {
       <div className={styles.diagram}>
         <div ref={floor} className={styles.floor} data-matchup={placements.length > 1 || undefined} role="group" aria-label="Draggable half court" aria-describedby={hint}>
           <CourtLines />
-          {placements.map((team, side) => team.spots.map(({ player, role, label, x, y }) => {
-            const key = side + "/" + team.teamId + "/" + player.id;
+          {placements.map((team, side) => team.spots.map(({ player, role, label, x, y, key, detail }) => {
             const paired = placements.length > 1;
             // Shade the same spot from the basket side. Give the elbow and
             // point guard enough separation for both names on narrow courts.
@@ -146,9 +149,9 @@ function Court({ teams }: { teams: CourtTeam[] }) {
               <button type="button" key={key} className={styles.player} data-side={side} data-active={active === key || undefined}
                 style={{ "--ink": team.ink, left: point.x + "%", top: point.y + "%" } as CSSProperties}
                 aria-label={[team.teamName, player.name, label].join(", ")} aria-describedby={hint}
-                title={[player.name, label, bio(player)].filter(Boolean).join(" · ")}
-                onFocus={() => setFocusedPlayer([player.name, label, bio(player)].filter(Boolean).join(" · "))}
-                onBlur={() => setFocusedPlayer("")}
+                title={detail}
+                onFocus={() => setFocusedPlayer(key)}
+                onBlur={() => setFocusedPlayer(null)}
                 onPointerDown={event => start(event, key, point)} onPointerMove={track}
                 onLostPointerCapture={stop} onPointerUp={stop} onPointerCancel={stop}
                 onKeyDown={event => keyboard(event, key, point)}>
@@ -169,7 +172,11 @@ function Court({ teams }: { teams: CourtTeam[] }) {
         </aside>
       </div>
       <footer className={styles.hint}>
-        {focusedPlayer && <strong>{focusedPlayer}</strong>}
+        <div className={styles.playerDetails}>
+          {placements.map(team => team.spots.map(({ key, detail }) => (
+            <strong key={key} data-focused={focusedPlayer === key || undefined}>{detail}</strong>
+          )))}
+        </div>
         <span id={hint}>Drag a player or focus one and use the arrow keys to move.</span>
       </footer>
     </section>

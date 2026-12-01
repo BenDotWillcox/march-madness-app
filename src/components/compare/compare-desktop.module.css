@@ -1,5 +1,10 @@
 .toolbar { display: contents; }
 
+/* Size the mode controls to both explanations, including any wrapped lines. */
+.modeDescription { display: grid; min-width: 0; }
+.modeDescription > span { grid-area: 1 / 1; }
+.modeDescription > [aria-hidden="true"] { visibility: hidden; }
+
 @media (min-width: 64rem) {
   .compare[data-slot="tabs"] { gap: .5rem; }
   .toolbar {

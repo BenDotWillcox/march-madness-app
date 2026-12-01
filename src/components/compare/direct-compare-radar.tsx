@@ -204,10 +204,11 @@ export function DirectCompareRadar({ teams, teamA, teamB }: DirectCompareRadarPr
               Offense vs Opponent Defense
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {mode === "counterpart"
-              ? `Each axis matches ${teamA.name}’s offense against ${teamB.name}’s defense or the reverse.`
-              : "Both teams are plotted against identical metric axes."}
+          <p className={`${styles.modeDescription} text-xs text-muted-foreground`}>
+            <span aria-hidden={mode !== "like-for-like"}>Both teams are plotted against identical metric axes.</span>
+            <span aria-hidden={mode !== "counterpart"}>
+              Each axis matches {teamA.name}’s offense against {teamB.name}’s defense or the reverse.
+            </span>
           </p>
         </div>
       </header>

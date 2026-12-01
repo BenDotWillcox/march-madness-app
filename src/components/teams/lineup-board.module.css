@@ -54,7 +54,10 @@
 }
 .rosters { display: none; }
 .hint { padding: .55rem 1rem; font-size: .76rem; color: #495949; line-height: 1.4; }
-.hint strong { display: block; margin-bottom: .08rem; color: #2d4434; }
+.playerDetails { display: grid; margin-bottom: .08rem; color: #2d4434; }
+/* Reserve the tallest caption at this width, including long, wrapped names. */
+.playerDetails strong { grid-area: 1 / 1; overflow-wrap: anywhere; visibility: hidden; }
+.playerDetails strong[data-focused] { visibility: visible; }
 @container (min-width: 680px) {
   .diagram { display: grid; grid-template-columns: minmax(0, 2.9fr) minmax(11.3rem, 1fr); }
   .floor { aspect-ratio: 1.38; min-height: 100%; }
