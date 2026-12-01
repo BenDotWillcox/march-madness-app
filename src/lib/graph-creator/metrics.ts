@@ -1,0 +1,145 @@
+import { radarMetricGroups, type RadarMetricKey } from "@/lib/metrics/rating-normalization";
+import { teamForSeason } from "@/lib/metrics/team-season";
+import type { Team } from "@/lib/schema/team";
+import { scoringCategories, type ScoringRates } from "@/lib/scouting/scoring-mix";
+
+export type GraphMetric = {
+  key: string;
+  label: string;
+  group: string;
+  unit: "%" | "rank" | "pts / 100 poss" | "poss / 40 min" | "games";
+  source: "cbbd" | "sheet";
+};
+
+export type GraphTeam = {
+  id: string;
+  name: string;
+  conference: string;
+  netRank: number | null;
+  values: Partial<Record<string, number>>;
+};
+
+const radarLabels: Record<RadarMetricKey, string> = {
+  twoFgPct: "Two-point shooting",
+  threeFgPct: "Three-point shooting",
+  ftPct: "Free throw shooting",
+  eFgPct: "Effective field goal percentage",
+  ftRate: "Free throw attempt rate",
+  threePRate: "Three-point attempt rate",
+  ftRateD: "Opponent free throw attempt rate",
+  threePRateD: "Opponent three-point attempt rate",
+  eFgPctD: "Opponent effective field goal percentage",
+  twoFgPctD: "Opponent two-point shooting",
+  threeFgPctD: "Opponent three-point shooting",
+  aRateD: "Opponent assist rate",
+  orPct: "Offensive rebound rate",
+  drPct: "Opponent offensive rebound rate",
+  toPct: "Turnover rate",
+  toPctD: "Opponent turnover rate",
+  aRate: "Assist rate",
+};
+
+function metricGroup(
+  group: string,
+  source: GraphMetric["source"],
+  metrics: [key: string, label: string, unit: GraphMetric["unit"]][],
+): GraphMetric[] {
+  return metrics.map(([key, label, unit]) => ({ key, label, group, source, unit }));
+}
+
+const scoringNames = { inPaint: "paint", fastBreak: "fast-break", offTurnovers: "off-turnover" };
+const scoringMetrics = (["offense", "defense"] as const).flatMap(side =>
+  scoringCategories.flatMap(category =>
+    (["shares", "per100"] as const).map(measure => {
+      const prefix = side === "offense" ? "Team" : "Opponent";
+      const rate = measure === "shares" ? "scoring share" : "points per 100";
+      return {
+        side, category, measure, key: [side, category, measure].join("."),
+        label: `${prefix} ${scoringNames[category]} ${rate}`, group: "How they score",
+        unit: measure === "shares" ? "%" as const : "pts / 100 poss" as const,
+        source: "cbbd" as const,
+      };
+    }),
+  ),
+);
+
+export const graphMetrics: GraphMetric[] = [
+  ...metricGroup("Ratings and pace", "cbbd", [
+    ["pace", "Pace", "poss / 40 min"],
+    ["net", "Adjusted net rating", "pts / 100 poss"],
+    ["offense", "Adjusted offensive rating", "pts / 100 poss"],
+    ["defense", "Adjusted defensive rating", "pts / 100 poss"],
+    ["cbbdRank", "CBBD overall rank", "rank"],
+    ["offenseRank", "CBBD offense rank", "rank"],
+    ["defenseRank", "CBBD defense rank", "rank"],
+  ]),
+  ...radarMetricGroups.flatMap(group => group.metrics.map((metric): GraphMetric => ({
+    key: metric.key, label: radarLabels[metric.key], group: group.label,
+    unit: "%", source: "cbbd",
+  }))),
+  ...scoringMetrics,
+  ...metricGroup("Record", "cbbd", [
+    ["wins", "Wins", "games"],
+    ["losses", "Losses", "games"],
+    ["winPct", "Win percentage", "%"],
+  ]),
+  ...metricGroup("Team sheet", "sheet", [
+    ["netRank", "NCAA NET rank", "rank"],
+    ["torvikRank", "Torvik rank", "rank"],
+    ["wabRank", "Wins Above Bubble rank", "rank"],
+    ["kpiRank", "KPI rank", "rank"],
+    ...([1, 2, 3, 4] as const).flatMap((q): [string, string, "games"][] => [
+      [`q${q}Wins`, `Q${q} wins`, "games"],
+      [`q${q}Losses`, `Q${q} losses`, "games"],
+    ]),
+  ]),
+];
+
+const valueFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+export function formatGraphValue(metric: GraphMetric, value: number) {
+  const number = valueFormat.format(value);
+  if (metric.unit === "%") return number + "%";
+  if (metric.unit === "rank") return "#" + number;
+  return number;
+}
+
+export function toGraphTeam(team: Team, season: number, scoring?: { offense: ScoringRates; defense: ScoringRates }): GraphTeam {
+  const sheet = teamForSeason(team, season);
+  const ratings = sheet.cbbdRatings;
+  // The base sheet can predate this season. Chart CBBD stats only from the matching snapshot.
+  const stats = team.cbbdStats?.season === season ? team.cbbdStats : undefined;
+  const games = stats ? stats.record.wins + stats.record.losses : 0;
+  const candidates: Record<string, number | null | undefined> = {
+    ...stats?.metrics,
+    ...stats?.record,
+    ...sheet.resumeMetrics,
+    net: ratings?.net,
+    offense: ratings?.offense,
+    defense: ratings?.defense,
+    cbbdRank: ratings?.rank,
+    offenseRank: ratings?.offenseRank,
+    defenseRank: ratings?.defenseRank,
+    winPct: stats && games > 0 ? 100 * stats.record.wins / games : null,
+    netRank: sheet.predictiveMetrics.netRanking,
+    torvikRank: sheet.predictiveMetrics.bartTorvikRank,
+    wabRank: sheet.resumeMetrics.wab,
+    kpiRank: sheet.resumeMetrics.kpi,
+  };
+  if (scoring) {
+    for (const metric of scoringMetrics) {
+      candidates[metric.key] = scoring[metric.side][metric.measure][metric.category];
+    }
+  }
+  const values: GraphTeam["values"] = {};
+  for (const metric of graphMetrics) {
+    const value = candidates[metric.key];
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    if (metric.unit === "rank" && (!Number.isInteger(value) || value < 1)) continue;
+    values[metric.key] = value;
+  }
+  return {
+    id: team.id, name: team.name, conference: team.conference,
+    netRank: values.netRank ?? null, values,
+  };
+}

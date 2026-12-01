@@ -18,6 +18,7 @@ const sections = [
   { label: "March Madness", href: "/teams" },
   { label: "Cooper History", href: "/cooper-history" },
   { label: "Courtside", href: "/courtside" },
+  { label: "Graph creator", href: "/graph-creator" },
 ] as const;
 
 const historyTabs = [
@@ -51,6 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isHistory = pathname === "/cooper-history" || pathname.startsWith("/cooper-history/");
   const isCourtside = pathname === "/courtside";
+  const isGraphCreator = pathname === "/graph-creator";
   const wide = isCourtside || pathname.startsWith("/compare") || pathname.startsWith("/bracket");
   const section = sections.find(({ href }) => pathname === href || pathname.startsWith(href + "/")) ?? sections[0];
 
@@ -80,7 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
-          {isHistory ? <HistoryNav pathname={pathname} /> : !isCourtside && (
+          {isHistory ? <HistoryNav pathname={pathname} /> : !isCourtside && !isGraphCreator && (
             <nav aria-label="Main navigation" className="court-nav">
               {navItems.map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}>
