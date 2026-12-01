@@ -72,7 +72,7 @@ export function ScoringPanel({ teamName, profile, medians }: {
         </div>
       </header>
       <div className={styles.legend}>
-        <span><i aria-hidden="true" />{percent ? "Share of total points" : "Points per 100 possessions"}</span>
+        <span><i aria-hidden="true" />Team value</span>
         <span><i className={styles.legendMedian} aria-hidden="true" />Division I median</span>
       </div>
       <div className={styles.charts}>
