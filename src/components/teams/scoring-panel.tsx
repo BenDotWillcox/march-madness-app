@@ -25,6 +25,11 @@ function gapLabel(gap: number | null, mode: Mode) {
   return `${sign}${Math.abs(value).toFixed(1)} ${mode === "share" ? "pp" : "pts/100"}`;
 }
 
+function rangePosition(rate: number | null, low: number | null, high: number | null) {
+  if (rate == null || low == null || high == null || high <= low) return null;
+  return 100 * (rate - low) / (high - low);
+}
+
 export function ScoringPanel({ teamName, profile, medians }: {
   teamName: string;
   profile: ScoringProfile | null | undefined;
@@ -41,9 +46,11 @@ export function ScoringPanel({ teamName, profile, medians }: {
       const value = team[mode === "share" ? "shares" : "per100"][category.key];
       const benchmark = medians?.[mode][side][category.key];
       const median = benchmark?.value ?? null;
-      // A team's latest refresh can arrive before the cached league benchmarks.
-      const high = benchmark?.max == null ? null : Math.max(benchmark.max, value ?? 0);
-      return { ...category, side, value, median, high, teams: benchmark?.teams ?? 0,
+      const low = benchmark?.min ?? null;
+      const high = benchmark?.max ?? null;
+      return { ...category, side, value, low, median, high, teams: benchmark?.teams ?? 0,
+        percentile: benchmark?.percentile ?? null,
+        fill: rangePosition(value, low, high), tick: rangePosition(median, low, high),
         gap: value != null && median != null ? value - median : null };
     });
     return { side, rows, ppg: team.pointsPerGame };
@@ -87,21 +94,25 @@ export function ScoringPanel({ teamName, profile, medians }: {
                 <li key={row.key}>
                   <div className={styles.rowTitle}>
                     <span>{row.label}</span>
+                    <div className={styles.benchmarks}>
+                      <span className={styles.percentile}>
+                        D1 percentile {row.percentile == null ? "—" : Number(row.percentile.toFixed(1))}
+                      </span>
+                      <span className={styles.medianKey}>D1 median {reading(row.median, mode)}</span>
+                    </div>
                     <span className={styles.teamValue}>
                       <strong>{reading(row.value, mode)}</strong>
                       {row.gap != null && <span className={styles.gap} title="Difference from the D1 median">
-                        {" ("}<span className={styles.srOnly}>Difference from median </span>{gapLabel(row.gap, mode)}{")"}
+                        {" ("}<span className={styles.srOnly}>Difference from median </span>{gapLabel(row.gap, mode)})
                       </span>}
                     </span>
                   </div>
-                  <div className={styles.track} aria-hidden="true" data-unavailable={row.high == null || undefined}>
-                    {row.high != null && row.high > 0 && <>
-                      {row.value != null && <span className={styles.bar} style={{ width: `${100 * row.value / row.high}%` }} />}
-                      {row.median != null && <span className={styles.tick} style={{ left: `${100 * row.median / row.high}%` }} />}
-                    </>}
+                  <div className={styles.track} aria-hidden="true" data-unavailable={(row.fill == null && row.tick == null) || undefined}>
+                    {row.fill != null && <span className={styles.bar} data-low={row.fill === 0 || undefined} style={{ width: `${row.fill}%` }} />}
+                    {row.tick != null && <span className={styles.tick} style={{ left: `${row.tick}%` }} />}
                   </div>
                   <div className={styles.rowFoot}>
-                    <span>D1 median {reading(row.median, mode)}</span>
+                    <span>D1 low {reading(row.low, mode)}</span>
                     <span>D1 high {reading(row.high, mode)}</span>
                   </div>
                 </li>
@@ -123,11 +134,13 @@ export function ScoringPanel({ teamName, profile, medians }: {
       <details className={styles.details}>
         <summary>How the comparison works</summary>
         <p>Share divides each category by all team points scored or allowed. Per 100 possessions puts teams on the same pace.
-          Each bar runs from zero to the highest Division I team rate for that category, side of the ball, and unit.
-          Each team reporting that category counts once toward its season’s Division I median.
+          Each bar spans the lowest to highest reported Division I rate for that category.
           Gaps show the team value minus the median. In share view, pp means percentage points.</p>
+        <p>Percentiles rank reporting teams from lowest to highest, averaging tied ranks. With at least two teams,
+          the rank scale runs from 0 to 100. For points allowed, a higher percentile means opponents score more
+          in that category {percent ? "as a share of their points" : "per 100 possessions"}.</p>
         <ul>{panels.map(({ side, rows }) => (
-          <li key={side}><strong>{side === "offense" ? "Offensive" : "Defensive"} median coverage</strong>{" · "}
+          <li key={side}><strong>{side === "offense" ? "Offensive" : "Defensive"} coverage</strong>{" · "}
             {rows.map(row => `${row.label.toLowerCase()} (${row.teams} ${row.teams === 1 ? "team" : "teams"})`).join(", ")}.</li>
         ))}</ul>
       </details>
