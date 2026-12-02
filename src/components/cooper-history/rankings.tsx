@@ -75,24 +75,26 @@ function RankingCard({ entry, rank, range }: { entry: HistoryRanking; rank: numb
         }}
       >
         <span className={styles.faces} data-flipped={flipped}>
-          <span className={styles.face} aria-hidden={flipped}>
-            <span className={styles.cardTop}>
+          <span className={`${styles.face} ${styles.front}`} aria-hidden={flipped}>
+            <span className={styles.identity}>
               <span className={styles.rank}>#{rank}</span>
-              {team.logo && team.logo !== failedLogo && (
+              <span className={styles.teamName}>{entry.team}</span>
+            </span>
+            <span className={styles.rating}>
+              <span className={styles.elo}>{average}</span>
+              <span className={styles.metricLabel}>Average Elo</span>
+            </span>
+            {team.logo && team.logo !== failedLogo && (
+              <span className={styles.logo}>
                 <Image
                   src={team.logo}
                   alt=""
-                  height={48}
-                  width={48}
-                  className={styles.logo}
+                  fill
                   unoptimized
                   onError={() => setFailedLogo(team.logo)}
                 />
-              )}
-            </span>
-            <span className={styles.teamName}>{entry.team}</span>
-            <span className={styles.elo}>{average}</span>
-            <span className={styles.metricLabel}>Average Elo</span>
+              </span>
+            )}
             <span className={styles.cardFooter}>
               <span>{entry.observedSeasons}/{entry.rangeSeasons} seasons · {coverage}%</span>
               <RotateCw aria-hidden="true" size={14} />
