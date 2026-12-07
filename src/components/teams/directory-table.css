@@ -32,7 +32,7 @@
   --ink: #374d3c;
 }
 
-.directory-table [data-group="predictive"], .directory-table [data-group="committee"], .directory-table [data-group="efficiency"] {
+.directory-table [data-group="predictive"], .directory-table [data-group="efficiency"] {
   --band: #e2e8ef;
   --label: #f0f3f6;
   --ink: #35475b;
@@ -50,18 +50,23 @@
   --ink: #564b3e;
 }
 
-.directory-table [data-group="averages"] {
-  --band: #dfe7e2;
-  --label: #edf2ed;
-  --ink: #3b5044;
+.directory-table [data-group="net"] {
+  --band: #d6e9f3;
+  --label: #e2f3fb;
+  --ink: #00577e;
 }
 
 .directory-source-note {
   flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .75rem;
   padding: .35rem 1rem;
   border-bottom: 1px solid var(--border);
 }
-.directory-table[data-metrics="committee"][data-view="all"] { min-width: 95rem; }
+.directory-table[data-metrics="committee"][data-view="all"] { min-width: calc(var(--team-column-width) + 68.125rem); }
 
 .directory-table thead {
   position: sticky;
@@ -259,9 +264,7 @@
     border-radius: .35rem; background: var(--card); color: var(--foreground);
   }
   .directory-table:not([data-view="all"]) { min-width: 100%; }
-  .directory-table[data-view="predictive"] { min-width: 33rem; }
-  .directory-table[data-view="committee"] { min-width: 38rem; }
-  .directory-table[data-view="averages"] { min-width: 26rem; }
+  .directory-table[data-metrics="classic"][data-view="predictive"] { min-width: 33rem; }
   .directory-table[data-view="quad"] { min-width: 19rem; }
   .directory-table[data-view="profile"] col { width: auto !important; }
   .directory-table[data-view="profile"] col:first-child { width: 36% !important; }

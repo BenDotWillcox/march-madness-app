@@ -54,6 +54,19 @@ type DirectoryColumn = {
 };
 
 type ColumnGroup = { id: string; label: string; phoneLabel: string; columns: DirectoryColumn[] };
+const adjustedOffense: DirectoryColumn = {
+  label: "AdjOE", description: "Bart Torvik adjusted points scored per 100 possessions",
+  sortKey: "offense", width: "4.75rem", source: "torvik", value: t => t.torvik?.adjoe.toFixed(1),
+};
+const adjustedDefense: DirectoryColumn = {
+  label: "AdjDE", description: "Bart Torvik adjusted points allowed per 100 possessions",
+  sortKey: "defense", width: "4.75rem", source: "torvik", value: t => t.torvik?.adjde.toFixed(1),
+};
+const wabValue: DirectoryColumn = {
+  label: "WAB", description: "NCAA Wins Above Bubble", sortKey: "wab", width: "4.5rem",
+  value: t => t.ncaaSheet && formatWab(t.ncaaSheet.wab),
+};
+
 const classicGroups: ColumnGroup[] = [
   {
     id: "profile", label: "Team profile", phoneLabel: "Profile",
@@ -69,15 +82,15 @@ const classicGroups: ColumnGroup[] = [
       { label: "NET", description: "NCAA Evaluation Tool rank", sortKey: "net", width: "3.75rem", source: "net", value: (t) => formatRank(t.predictiveMetrics.netRanking) },
       { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => formatRank(t.cbbdRatings?.rank) },
       { label: "T-Rank", description: "Bart Torvik overall rank", sortKey: "torvik", width: "4.75rem", source: "torvik", value: (t) => formatRank(t.torvik?.rank) },
-      { label: "ADJOE", description: "Bart Torvik adjusted points scored per 100 possessions", sortKey: "offense", width: "4.75rem", source: "torvik", value: (t) => t.torvik?.adjoe.toFixed(1) },
-      { label: "ADJDE", description: "Bart Torvik adjusted points allowed per 100 possessions", sortKey: "defense", width: "4.75rem", source: "torvik", value: (t) => t.torvik?.adjde.toFixed(1) },
+      { ...adjustedOffense, label: "ADJOE" },
+      { ...adjustedDefense, label: "ADJDE" },
     ],
   },
   {
     id: "resume", label: "Résumé", phoneLabel: "Résumé",
     columns: [
       { label: "WAB Rk", description: "NCAA Wins Above Bubble rank", sortKey: "wabRank", width: "5.125rem", value: (t) => formatRank(t.ncaaSheet?.wabRank) },
-      { label: "WAB", description: "NCAA Wins Above Bubble", sortKey: "wab", width: "4.5rem", value: (t) => t.ncaaSheet && formatWab(t.ncaaSheet.wab) },
+      wabValue,
     ],
   },
   {
@@ -90,49 +103,46 @@ const classicGroups: ColumnGroup[] = [
   },
 ];
 
-const [profile, predictive, resume, quad] = classicGroups;
+const [profile, , , quad] = classicGroups;
 
-function committeeColumn(
-  key: CommitteeKey, label: string, width: string, description: string, source?: DirectoryColumn["source"],
+function committeeRankColumn(
+  key: Exclude<CommitteeKey, "average" | "resumeAverage" | "qualityAverage">,
+  label: string, width: string, description: string, source?: DirectoryColumn["source"],
 ): DirectoryColumn {
-  const average = key === "average" || key === "resumeAverage" || key === "qualityAverage";
   return {
     label, width, description, source, sortKey: `committee.${key}`, committeeKey: key,
-    value: team => {
-      const number = team.committee?.[key];
-      return average ? number?.toFixed(2) ?? "—" : formatRank(number);
-    },
+    value: team => formatRank(team.committee?.[key]),
   };
 }
 
 const committeeGroups: ColumnGroup[] = [
   profile,
   {
-    id: "committee", label: "Committee rankings", phoneLabel: "Rankings",
+    id: "predictive", label: "Predictive Metrics", phoneLabel: "Predictive",
     columns: [
-      committeeColumn("net", "NET", "3.75rem", "NCAA Evaluation Tool rank", "net"),
-      committeeColumn("kpi", "KPI", "3.75rem", "Kevin Pauga Index rank"),
-      committeeColumn("bpi", "BPI", "3.75rem", "ESPN Basketball Power Index rank"),
-      committeeColumn("sor", "SOR", "3.75rem", "ESPN Strength of Record rank"),
-      committeeColumn("kenpom", "KenPom", "5.25rem", "KenPom rank", "kenpom"),
-      committeeColumn("torvik", "Torvik", "4.75rem", "Bart Torvik rank", "torvik"),
-      committeeColumn("wab", "WAB Rk", "5.125rem", "Wins Above Bubble rank"),
+      committeeRankColumn("kenpom", "KenPom", "5.25rem", "KenPom rank", "kenpom"),
+      committeeRankColumn("bpi", "BPI", "3.75rem", "ESPN Basketball Power Index rank"),
+      committeeRankColumn("torvik", "Torvik", "4.75rem", "Bart Torvik rank", "torvik"),
     ],
   },
   {
-    id: "averages", label: "Workbook averages", phoneLabel: "Averages",
+    id: "efficiency", label: "Torvik Efficiencies", phoneLabel: "Efficiencies",
+    columns: [adjustedOffense, adjustedDefense],
+  },
+  {
+    id: "resume", label: "Resume", phoneLabel: "Resume",
     columns: [
-      committeeColumn("average", "Average", "5.25rem", "Workbook average of KPI, BPI, SOR, KenPom, Torvik and WAB ranks"),
-      committeeColumn("resumeAverage", "Résumé avg", "6.75rem", "Workbook average of KPI, SOR and WAB ranks"),
-      committeeColumn("qualityAverage", "Quality avg", "6.5rem", "Workbook average of BPI, KenPom and Torvik ranks"),
+      committeeRankColumn("sor", "SOR", "3.75rem", "ESPN Strength of Record rank"),
+      committeeRankColumn("kpi", "KPI", "3.75rem", "Kevin Pauga Index rank"),
+      committeeRankColumn("wab", "WAB RK", "5.125rem", "Wins Above Bubble rank"),
+      wabValue,
     ],
   },
   {
-    id: "efficiency", label: "Torvik efficiency", phoneLabel: "Efficiency",
-    columns: predictive.columns.filter(column => column.sortKey === "offense" || column.sortKey === "defense"),
+    id: "net", label: "NET", phoneLabel: "NET",
+    columns: [committeeRankColumn("net", "NET", "3.75rem", "NCAA Evaluation Tool rank", "net")],
   },
-  { ...resume, label: "NCAA résumé", columns: resume.columns.filter(column => column.sortKey === "wab") },
-  quad,
+  { ...quad, label: "Quad Records" },
 ];
 
 function directoryColumns(visibleGroups: ColumnGroup[]) {
@@ -168,7 +178,8 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
     committee: { key: "committee.average", direction: "asc" },
   });
   const { key: sortKey, direction: sortDirection } = sortByView[view];
-  const committeeSortKey = groups.flatMap(group => group.columns).find(column => column.sortKey === sortKey)?.committeeKey;
+  const committeeSortKey = sortKey === "committee.average" ? "average"
+    : groups.flatMap(group => group.columns).find(column => column.sortKey === sortKey)?.committeeKey;
 
   // Keep the profile title centered over the visible part of its group, down
   // to the width of the frozen team column as the other profile fields leave.
@@ -309,7 +320,10 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
         </label>
         <p className="directory-count" aria-live="polite"><strong>{filteredTeams.length}</strong>{query.trim() ? ` of ${teams.length}` : ""} teams</p>
       </div>
-      {view === "committee" && sourceTeam && <div className="directory-source-note"><CommitteeSourceNote team={sourceTeam} /></div>}
+      {view === "committee" && sourceTeam && <div className="directory-source-note">
+        <CommitteeSourceNote team={sourceTeam} />
+        {sortKey === "committee.average" && <span className="text-xs text-muted-foreground">Sorted by workbook average</span>}
+      </div>}
 
       <Table
         data-view={groupId}
