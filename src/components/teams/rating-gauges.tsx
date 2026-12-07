@@ -59,7 +59,7 @@ export function RatingGauges({ team, teams, opponent = null, season, className, 
   return (
     <div className={cn("w-full rounded-lg border bg-card p-3", className)}>
       {(!section || section === "ratings") && <>
-      <p className="mb-2 text-sm font-semibold">{imported ? "Archived ratings" : "CBBD ratings and pace"}</p>
+        <p className="mb-2 text-sm font-semibold">{imported ? "Archived ratings" : "Ratings and pace"}</p>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {ratingGaugeMetrics.map((metric) => {
           const value = ratings[metric.key];

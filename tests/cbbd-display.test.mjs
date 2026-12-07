@@ -20,7 +20,10 @@ test("current comparisons use provider stats without changing the editable team 
   const stored = structuredClone({ ...sheet, cbbdStats: snapshot });
   const displayed = teamForSeason(stored, 2027);
   assert.deepEqual(displayed.record, snapshot.record);
-  assert.deepEqual(displayed.predictiveMetrics, { netRanking: null, kenpomAdjEm: 1, twoFgPct: 54.1, ftPct: null });
+  assert.deepEqual(displayed.predictiveMetrics, {
+    netRanking: null, kenpomAdjEm: 1, twoFgPct: 54.1, ftPct: null, bartTorvikRank: null,
+    offenseAdj: null, defenseAdj: null, offRank: null, defRank: null,
+  });
   assert.equal(Object.hasOwn(displayed, "cbbdStats"), false);
   assert.deepEqual(stored, { ...sheet, cbbdStats: snapshot });
 });
@@ -55,6 +58,7 @@ test("a season's official NET, WAB rank, signed WAB and quadrants overlay only t
     assert.equal(missing.ncaaSheet, undefined);
   }
   assert.equal(ncaaReportLabel(ncaaSheet.asOf), "NCAA team sheet · Dec 7, 2026");
+  assert.equal(ncaaReportLabel(ncaaSheet.asOf, "2026-12-06"), "NCAA games through Dec 6, 2026");
   assert.deepEqual([1.25, 0, -0.12].map(formatWab), ["+1.25", "0.00", "-0.12"]);
 });
 
@@ -71,12 +75,33 @@ test("CBBD rankings and team stats can refresh independently without leaking acr
 });
 
 test("lower adjusted defensive efficiency is better for gauges and matchups", () => {
-  const team = (defense) => ({ ...sheet, cbbdRatings: { defense } });
+  const team = (adjde) => ({ ...sheet, torvik: { adjde } });
   const bounds = createRatingBounds([team(96), team(114)], false);
   assert.equal(normalizeRadarToPercent(96, bounds.defense, false), 100);
   assert.equal(normalizeRadarToPercent(114, bounds.defense, false), 0);
   assert.ok(metricWinnerClass(96, 114, false));
   assert.equal(metricWinnerClass(114, 96, false), "");
+});
+
+test("Torvik owns the current season's efficiency values and ranks independently of CBBD", () => {
+  const torvik = { season: 2027, asOf: "2026-12-07", rank: 9, adjoe: 119.4, adjde: 97.7, offenseRank: 12, defenseRank: 6 };
+  const cbbdRatings = { season: 2027, rank: 4, net: 24, offense: 131, defense: 107 };
+  const stored = { ...sheet, cbbdStats: snapshot, torvik, cbbdRatings };
+  const current = teamForSeason(stored, 2027);
+  assert.equal(current.predictiveMetrics.bartTorvikRank, 9);
+  assert.equal(current.predictiveMetrics.offenseAdj, 119.4);
+  assert.equal(current.predictiveMetrics.defenseAdj, 97.7);
+  assert.deepEqual(gaugeValues(current, false), {
+    net: 24, rank: 4, offense: 119.4, offenseRank: 12, defense: 97.7, defenseRank: 6,
+    pace: undefined, tempoRank: null,
+  });
+  assert.deepEqual(teamForSeason(stored, 2026), sheet);
+  const following = teamForSeason(stored, 2028);
+  assert.equal(following.torvik, undefined);
+  assert.equal(following.predictiveMetrics.bartTorvikRank, null);
+  const awaiting = teamForSeason({ ...sheet, cbbdRatings }, 2027);
+  assert.equal(gaugeValues(awaiting, false).offense, undefined);
+  assert.equal(gaugeValues(awaiting, false).net, 24);
 });
 
 test("the app and the nightly job switch seasons on July 1 UTC", () => {

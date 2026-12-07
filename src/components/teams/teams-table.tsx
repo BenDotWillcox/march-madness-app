@@ -17,7 +17,7 @@ import {
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { formatRecord } from "@/lib/format";
 import type { Team } from "@/lib/schema/team";
-import { formatWab, ncaaReportLabel } from "@/lib/metrics/team-season";
+import { formatWab } from "@/lib/metrics/team-season";
 
 type SortKey =
   | "name"
@@ -29,7 +29,7 @@ type SortKey =
   | "offense"
   | "defense"
   | "wab"
-  | "kpi";
+  | "wabRank";
 type SortDirection = "asc" | "desc";
 
 function formatQuadRecord(wins?: number, losses?: number) {
@@ -62,18 +62,17 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
     id: "predictive", label: "Predictive rankings",
     columns: [
       { label: "NET", description: "NCAA Evaluation Tool rank", sortKey: "net", width: "3.75rem", source: "net", value: (t) => t.predictiveMetrics.netRanking },
-      { label: "Torvik", sortKey: "torvik", width: "4.375rem", source: "torvik", value: (t) => t.predictiveMetrics.bartTorvikRank },
       { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => t.cbbdRatings?.rank },
-      { label: "CBBD Adj O", description: "Adjusted points scored per 100 possessions", sortKey: "offense", width: "6.25rem", source: "cbbd", value: (t) => t.cbbdRatings?.offense?.toFixed(1) },
-      { label: "CBBD Adj D", description: "Adjusted points allowed per 100 possessions", sortKey: "defense", width: "6.25rem", source: "cbbd", value: (t) => t.cbbdRatings?.defense?.toFixed(1) },
+      { label: "T-Rank", description: "Bart Torvik overall rank", sortKey: "torvik", width: "4.75rem", source: "torvik", value: (t) => t.torvik?.rank },
+      { label: "ADJOE", description: "Bart Torvik adjusted points scored per 100 possessions", sortKey: "offense", width: "4.75rem", source: "torvik", value: (t) => t.torvik?.adjoe.toFixed(1) },
+      { label: "ADJDE", description: "Bart Torvik adjusted points allowed per 100 possessions", sortKey: "defense", width: "4.75rem", source: "torvik", value: (t) => t.torvik?.adjde.toFixed(1) },
     ],
   },
   {
     id: "resume", label: "Résumé",
     columns: [
-      { label: "WAB", description: "Wins Above Bubble rank", sortKey: "wab", width: "3.875rem", value: (t) =>
-        t.ncaaSheet ? <span title={`${formatWab(t.ncaaSheet.wab)} Wins Above Bubble · ${ncaaReportLabel(t.ncaaSheet.asOf)}`}>#{t.ncaaSheet.wabRank}</span> : t.resumeMetrics.wab },
-      { label: "KPI", sortKey: "kpi", width: "3.375rem", value: (t) => t.resumeMetrics.kpi },
+      { label: "WAB Rk", description: "NCAA Wins Above Bubble rank", sortKey: "wabRank", width: "5.125rem", value: (t) => t.ncaaSheet && `#${t.ncaaSheet.wabRank}` },
+      { label: "WAB", description: "NCAA Wins Above Bubble", sortKey: "wab", width: "4.5rem", value: (t) => t.ncaaSheet && formatWab(t.ncaaSheet.wab) },
     ],
   },
   {
@@ -156,7 +155,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
     }
 
     setSortKey(nextKey);
-    setSortDirection(nextKey === "offense" ? "desc" : "asc");
+    setSortDirection(nextKey === "offense" || nextKey === "wab" ? "desc" : "asc");
   }
 
   const filteredTeams = useMemo(() => {
@@ -208,23 +207,23 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
       }
 
       if (sortKey === "torvik") {
-        return numericSort(a.predictiveMetrics.bartTorvikRank, b.predictiveMetrics.bartTorvikRank);
+        return numericSort(a.torvik?.rank, b.torvik?.rank);
       }
 
       if (sortKey === "offense") {
-        return numericSort(a.cbbdRatings?.offense, b.cbbdRatings?.offense);
+        return numericSort(a.torvik?.adjoe, b.torvik?.adjoe);
       }
 
       if (sortKey === "defense") {
-        return numericSort(a.cbbdRatings?.defense, b.cbbdRatings?.defense);
+        return numericSort(a.torvik?.adjde, b.torvik?.adjde);
       }
 
       if (sortKey === "wab") {
-        return numericSort(a.resumeMetrics.wab, b.resumeMetrics.wab);
+        return numericSort(a.ncaaSheet?.wab, b.ncaaSheet?.wab);
       }
 
-      if (sortKey === "kpi") {
-        return numericSort(a.resumeMetrics.kpi, b.resumeMetrics.kpi);
+      if (sortKey === "wabRank") {
+        return numericSort(a.ncaaSheet?.wabRank, b.ncaaSheet?.wabRank);
       }
 
       return direction * a.name.localeCompare(b.name);

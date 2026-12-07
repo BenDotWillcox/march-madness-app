@@ -61,9 +61,32 @@ select * from cbbd.runs order by started_at desc limit 10;
 
 For a new database, apply the [Supabase migrations](supabase/migrations/) to the app’s existing schema. They install the database job and seed the mapping from CBBD team IDs to app team IDs. Add that database’s Vault secret to activate its imports.
 
-## NCAA NET, WAB and quadrant records
+## Directory rankings and efficiencies
 
-Download the men's Division I **Nitty Gritty** Excel export from [NCAA Statistics, NET and Team Sheets](https://www.ncaa.org/championships/march-madness/selections-101/division-i-mens-basketball-championship/). Keep the original workbook. The report date shown by the NCAA matters because the export can omit the date from its cells.
+| Directory columns | Source | Meaning |
+| --- | --- | --- |
+| NET | [NCAA NET rankings](https://www.ncaa.com/rankings/basketball-men/d1/ncaa-mens-basketball-net-rankings) | NCAA Evaluation Tool rank |
+| CBBD | CollegeBasketballData | National rank by adjusted net efficiency |
+| T-Rank, ADJOE, ADJDE | [Bart Torvik's season CSV](https://barttorvik.com/2027_team_results.csv) | T-Rank, adjusted points scored per 100 possessions, and adjusted points allowed per 100 possessions |
+| WAB Rk, WAB | [NCAA WAB rankings](https://www.ncaa.com/rankings/basketball-men/d1/ncaa-mens-basketball-wab-ranking) | Published national rank and signed wins above bubble |
+| Q1–Q4 | NCAA NET rankings | Wins and losses in each quadrant |
+
+Supabase checks CBBD at 10:17 UTC, Torvik at 10:35 UTC and the NCAA at 10:45 UTC each morning. The NCAA job checks again at 16:45 UTC for reports posted after the early run. These external sources update on their own schedules, so each is dated separately. An incomplete or invalid download leaves the last successful report available.
+
+The Torvik refresh selects the CSV for the season-ending year. Team sheets use its published offensive and defensive ranks alongside the efficiencies. A higher ADJOE and a lower ADJDE are better. CBBD continues to supply the overall CBBD rank, pace, records and playing statistics.
+
+The NCAA importer joins its two official rankings pages only when their games-through dates match and they cover the full active roster. Automated snapshots keep the games-through date. The following queries show recent checks in the Supabase SQL Editor.
+
+```sql
+select started_at, status, teams, detail from torvik.runs order by id desc limit 10;
+select start_time, status, return_message from cron.job_run_details
+where jobid = (select jobid from cron.job where jobname = 'ncaa-nightly-team-sheets')
+order by start_time desc limit 10;
+```
+
+### NCAA NET, WAB and quadrant records
+
+For a manual import or correction, download the men's Division I **Nitty Gritty** Excel export from [NCAA Statistics, NET and Team Sheets](https://www.ncaa.org/championships/march-madness/selections-101/division-i-mens-basketball-championship/). Keep the original workbook. The report date shown by the NCAA matters because the export can omit the date from its cells.
 
 From the app repository, run the command below with the workbook path and its **publication date**. The preview uses the existing server-side Supabase settings in `.env.local`.
 

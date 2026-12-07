@@ -52,7 +52,7 @@ async function main() {
   };
   if (current) {
     if (!values.correct) throw new Error("A different report already exists for this date. Use --correct with --apply for an official correction.");
-    const { data } = await snapshots().update({ ...payload, imported_at: new Date().toISOString() })
+    const { data } = await snapshots().update({ ...payload, games_through: null, imported_at: new Date().toISOString() })
       .eq("season", season).eq("as_of", date).eq("imported_at", current.imported_at)
       .select("as_of").maybeSingle().throwOnError();
     if (!data) throw new Error("The stored snapshot changed during this import. Run the preview again.");

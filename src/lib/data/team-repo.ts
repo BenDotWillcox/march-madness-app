@@ -5,6 +5,7 @@ import {
   cbbdRatingsSchema,
   cbbdStatsSchema,
   ncaaTeamSheetEntrySchema,
+  torvikEntrySchema,
   teamInputSchema,
   teamSchema,
   type Team,
@@ -128,12 +129,21 @@ function rowToNote(row: NoteRow): TeamNote {
 
 export type TeamUpsertInput = TeamInput & { id?: string };
 
-type NcaaReport = { as_of: string; teams: Record<string, unknown> };
+type TeamReport = { as_of: string; games_through?: string | null; teams: Record<string, unknown> };
 
-function withNcaaSheet(team: Team, season: number, report: NcaaReport | null): Team {
-  const entry = report?.teams[team.id];
-  if (!entry || !report) return team;
-  return { ...team, ncaaSheet: { season, asOf: report.as_of, ...ncaaTeamSheetEntrySchema.parse(entry) } };
+type TeamReports = { ncaa: TeamReport | null; torvik: TeamReport | null };
+
+function withTeamReports(team: Team, season: number, { ncaa, torvik }: TeamReports): Team {
+  return {
+    ...team,
+    ...(ncaa?.teams[team.id] != null && { ncaaSheet: {
+      season, asOf: ncaa.as_of, gamesThrough: ncaa.games_through ?? undefined,
+      ...ncaaTeamSheetEntrySchema.parse(ncaa.teams[team.id]),
+    } }),
+    ...(torvik?.teams[team.id] != null && { torvik: {
+      season, asOf: torvik.as_of, ...torvikEntrySchema.parse(torvik.teams[team.id]),
+    } }),
+  };
 }
 
 export interface TeamRepo {
@@ -151,13 +161,19 @@ export interface TeamRepo {
 class SupabaseTeamRepo implements TeamRepo {
   private readonly supabase = getSupabaseServerClient();
 
-  private async readNcaaReport(season: number): Promise<NcaaReport | null> {
-    if (usesImportedRatings(season)) return null;
-    const { data, error } = await this.supabase.from("ncaa_team_sheet_snapshots")
-      .select("as_of,teams").eq("season", season)
-      .order("as_of", { ascending: false }).limit(1).maybeSingle<NcaaReport>();
-    if (error) throw new Error(`Failed to load NCAA team sheets: ${error.message}`);
-    return data;
+  private async readTeamReports(season: number): Promise<TeamReports> {
+    if (usesImportedRatings(season)) return { ncaa: null, torvik: null };
+    const latest = async (table: string, columns: string) => {
+      const { data, error } = await this.supabase.from(table).select(columns).eq("season", season)
+        .order("as_of", { ascending: false }).limit(1).maybeSingle<TeamReport>();
+      if (error) throw new Error(`Failed to load ${table}: ${error.message}`);
+      return data;
+    };
+    const [ncaa, torvik] = await Promise.all([
+      latest("ncaa_team_sheet_snapshots", "as_of,games_through,teams"),
+      latest("torvik_team_snapshots", "as_of,teams"),
+    ]);
+    return { ncaa, torvik };
   }
 
   private async readTeams(): Promise<Team[]> {
@@ -220,16 +236,16 @@ class SupabaseTeamRepo implements TeamRepo {
   }
 
   async listTeams(season: number): Promise<Team[]> {
-    const [teams, report] = await Promise.all([this.readTeams(), this.readNcaaReport(season)]);
+    const [teams, reports] = await Promise.all([this.readTeams(), this.readTeamReports(season)]);
     return teams.filter(team => inDivisionOne(team, season))
-      .map(team => withNcaaSheet(team, season, report))
+      .map(team => withTeamReports(team, season, reports))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async getTeam(teamId: string, season?: number): Promise<Team | null> {
     if (season === undefined) return this.getTeamById(teamId);
-    const [team, report] = await Promise.all([this.getTeamById(teamId), this.readNcaaReport(season)]);
-    return team && inDivisionOne(team, season) ? withNcaaSheet(team, season, report) : null;
+    const [team, reports] = await Promise.all([this.getTeamById(teamId), this.readTeamReports(season)]);
+    return team && inDivisionOne(team, season) ? withTeamReports(team, season, reports) : null;
   }
 
   async upsertTeam(input: TeamUpsertInput): Promise<Team> {

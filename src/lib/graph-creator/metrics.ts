@@ -9,7 +9,7 @@ export type GraphMetric = {
   group: string;
   unit: "%" | "rank" | "pts / 100 poss" | "poss / 40 min" | "games" | "wins";
   lowerIsBetter: boolean;
-  source: "cbbd" | "sheet" | "ncaa";
+  source: "cbbd" | "torvik" | "ncaa";
 };
 
 export type GraphTeam = {
@@ -18,6 +18,8 @@ export type GraphTeam = {
   conference: string;
   netRank: number | null;
   ncaaAsOf?: string;
+  ncaaGamesThrough?: string;
+  torvikAsOf?: string;
   values: Partial<Record<string, number>>;
 };
 
@@ -71,12 +73,15 @@ const scoringMetrics = (["offense", "defense"] as const).flatMap(side =>
 export const graphMetrics: GraphMetric[] = [
   ...metricGroup("Ratings and pace", "cbbd", [
     ["pace", "Pace", "poss / 40 min"],
-    ["net", "Adjusted net rating", "pts / 100 poss"],
-    ["offense", "Adjusted offensive rating", "pts / 100 poss"],
-    ["defense", "Adjusted defensive rating", "pts / 100 poss", true],
+    ["net", "CBBD adjusted net rating", "pts / 100 poss"],
     ["cbbdRank", "CBBD overall rank", "rank"],
-    ["offenseRank", "CBBD offense rank", "rank"],
-    ["defenseRank", "CBBD defense rank", "rank"],
+  ]),
+  ...metricGroup("Bart Torvik", "torvik", [
+    ["torvikRank", "T-Rank", "rank"],
+    ["offense", "Torvik ADJOE", "pts / 100 poss"],
+    ["defense", "Torvik ADJDE", "pts / 100 poss", true],
+    ["offenseRank", "Torvik ADJOE rank", "rank"],
+    ["defenseRank", "Torvik ADJDE rank", "rank"],
   ]),
   ...radarMetricGroups.flatMap(group => group.metrics.map((metric): GraphMetric => ({
     key: metric.key, label: radarLabels[metric.key], group: group.label,
@@ -96,10 +101,6 @@ export const graphMetrics: GraphMetric[] = [
       [`q${q}Wins`, `Q${q} wins`, "games", false],
       [`q${q}Losses`, `Q${q} losses`, "games", true],
     ]),
-  ]),
-  ...metricGroup("Team sheet", "sheet", [
-    ["torvikRank", "Torvik rank", "rank"],
-    ["kpiRank", "KPI rank", "rank"],
   ]),
 ];
 
@@ -124,17 +125,16 @@ export function toGraphTeam(team: Team, season: number, scoring?: { offense: Sco
     ...stats?.record,
     ...sheet.resumeMetrics,
     net: ratings?.net,
-    offense: ratings?.offense,
-    defense: ratings?.defense,
+    offense: sheet.torvik?.adjoe,
+    defense: sheet.torvik?.adjde,
     cbbdRank: ratings?.rank,
-    offenseRank: ratings?.offenseRank,
-    defenseRank: ratings?.defenseRank,
+    offenseRank: sheet.torvik?.offenseRank,
+    defenseRank: sheet.torvik?.defenseRank,
     winPct: stats && games > 0 ? 100 * stats.record.wins / games : null,
     netRank: sheet.predictiveMetrics.netRanking,
     torvikRank: sheet.predictiveMetrics.bartTorvikRank,
     wabRank: sheet.resumeMetrics.wab,
     wab: sheet.ncaaSheet?.wab,
-    kpiRank: sheet.resumeMetrics.kpi,
   };
   if (scoring) {
     for (const metric of scoringMetrics) {
@@ -150,6 +150,7 @@ export function toGraphTeam(team: Team, season: number, scoring?: { offense: Sco
   }
   return {
     id: team.id, name: team.name, conference: team.conference,
-    netRank: values.netRank ?? null, ncaaAsOf: sheet.ncaaSheet?.asOf, values,
+    netRank: values.netRank ?? null, ncaaAsOf: sheet.ncaaSheet?.asOf,
+    ncaaGamesThrough: sheet.ncaaSheet?.gamesThrough, torvikAsOf: sheet.torvik?.asOf, values,
   };
 }

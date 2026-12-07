@@ -16,19 +16,25 @@ export function usesImportedRatings(season?: number) {
 
 // Compose only for display. Edit forms and API writes use the original team sheet.
 export function teamForSeason(team: Team, season: number): Team {
-  const { cbbdStats, cbbdRatings, ncaaSheet, ...sheet } = team;
+  const { cbbdStats, cbbdRatings, ncaaSheet, torvik: torvikSnapshot, ...sheet } = team;
   const stats = cbbdStats?.season === season ? cbbdStats : undefined;
   const ncaa = ncaaSheet?.season === season ? ncaaSheet : undefined;
   const seasonal = !usesImportedRatings(season);
+  const torvik = torvikSnapshot?.season === season ? torvikSnapshot : undefined;
 
   return {
     ...sheet,
     ...(ncaa && { ncaaSheet: ncaa }),
+    ...(torvik && { torvik }),
     ...(cbbdRatings?.season === season && { cbbdRatings }),
     record: stats?.record ?? sheet.record,
     predictiveMetrics: {
       ...sheet.predictiveMetrics, ...stats?.metrics,
-      ...(seasonal && { netRanking: ncaa?.netRank ?? null }),
+      ...(seasonal && {
+        netRanking: ncaa?.netRank ?? null, bartTorvikRank: torvik?.rank ?? null,
+        offenseAdj: torvik?.adjoe ?? null, defenseAdj: torvik?.adjde ?? null,
+        offRank: torvik?.offenseRank ?? null, defRank: torvik?.defenseRank ?? null,
+      }),
     },
     resumeMetrics: seasonal ? {
       ...sheet.resumeMetrics, wab: ncaa?.wabRank ?? null,
@@ -44,8 +50,13 @@ const reportDate = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
 });
 
-export function ncaaReportLabel(date: string) {
+export function ncaaReportLabel(date: string, gamesThrough?: string) {
+  if (gamesThrough) return `NCAA games through ${reportDate.format(new Date(gamesThrough + "T00:00:00Z"))}`;
   return `NCAA team sheet · ${reportDate.format(new Date(date + "T00:00:00Z"))}`;
+}
+
+export function torvikReportLabel(date: string) {
+  return `Bart Torvik · ${reportDate.format(new Date(date + "T00:00:00Z"))}`;
 }
 
 export function formatWab(value: number) {

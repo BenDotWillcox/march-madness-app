@@ -32,7 +32,7 @@ import type { TeamNote } from "@/lib/schema/note";
 import { prependTeamNote } from "@/lib/notes/by-season";
 import { cn } from "@/lib/utils";
 import { type Team } from "@/lib/schema/team";
-import { currentBasketballSeason, usesImportedRatings } from "@/lib/metrics/team-season";
+import { currentBasketballSeason, formatWab, usesImportedRatings } from "@/lib/metrics/team-season";
 import {
   buildTeamTravelProjection,
   collectMissingBracketLocationLabels,
@@ -95,9 +95,10 @@ type CompareMetric = {
   label: string;
   lowerIsBetter: boolean;
   value: (team: Team) => number | null | undefined;
+  format?: (value: number) => string;
 };
 const netRank: CompareMetric = { label: "NET", lowerIsBetter: true, value: t => t.predictiveMetrics.netRanking };
-const torvikRank: CompareMetric = { label: "Torvik", lowerIsBetter: true, value: t => t.predictiveMetrics.bartTorvikRank };
+const torvikRank: CompareMetric = { label: "T-Rank", lowerIsBetter: true, value: t => t.predictiveMetrics.bartTorvikRank };
 const currentRankings: CompareMetric[] = [
   netRank,
   { label: "CBBD rank", lowerIsBetter: true, value: t => t.cbbdRatings?.rank },
@@ -109,13 +110,18 @@ const archivedRankings: CompareMetric[] = [
   { label: "EvanMiya", lowerIsBetter: true, value: t => t.predictiveMetrics.evanMiyaRank },
   torvikRank,
 ];
-const resumeCompareMetrics: CompareMetric[] = [
-  { label: "WAB rank", lowerIsBetter: true, value: t => t.resumeMetrics.wab },
+const wabRank: CompareMetric = { label: "WAB rank", lowerIsBetter: true, value: t => t.resumeMetrics.wab };
+const currentResume: CompareMetric[] = [
+  wabRank,
+  { label: "WAB", lowerIsBetter: false, value: t => t.ncaaSheet?.wab, format: formatWab },
+];
+const archivedResume: CompareMetric[] = [
+  wabRank,
   { label: "KPI", lowerIsBetter: true, value: t => t.resumeMetrics.kpi },
 ];
 const currentEfficiencies: CompareMetric[] = [
-  { label: "CBBD adjusted offense", lowerIsBetter: false, value: t => t.cbbdRatings?.offense },
-  { label: "CBBD adjusted defense", lowerIsBetter: true, value: t => t.cbbdRatings?.defense },
+  { label: "Torvik ADJOE", lowerIsBetter: false, value: t => t.torvik?.adjoe },
+  { label: "Torvik ADJDE", lowerIsBetter: true, value: t => t.torvik?.adjde },
 ];
 const archivedEfficiencies: CompareMetric[] = [
   { label: "Adj Offense", lowerIsBetter: true, value: t => t.predictiveMetrics.offenseAdj },
@@ -1057,6 +1063,7 @@ export function CompareView({
 
   const archived = usesImportedRatings(season);
   const predictiveCompareMetrics = archived ? archivedRankings : currentRankings;
+  const resumeCompareMetrics = archived ? archivedResume : currentResume;
   const sideCompareMetrics = archived ? archivedEfficiencies : currentEfficiencies;
 
   const filteredTeams = useMemo(() => {
@@ -1296,7 +1303,7 @@ export function CompareView({
                     <div key={metric.label} className="space-y-1 text-center">
                       <p className="text-xs text-muted-foreground">{metric.label}</p>
                       <p className={cn("text-base font-medium", metricClass(team, opponent, metric))}>
-                        {metricDisplayValue(value)}
+                        {metric.format && value != null ? metric.format(value) : metricDisplayValue(value)}
                       </p>
                     </div>
                   );
@@ -1315,7 +1322,7 @@ export function CompareView({
                   )}
                 >
                   {archived ? metricDisplayValue(sideCompareMetrics[0].value(team))
-                    : formatRankedRating(team.cbbdRatings?.offense, team.cbbdRatings?.offenseRank)}
+                    : formatRankedRating(team.torvik?.adjoe, team.torvik?.offenseRank)}
                 </p>
               </div>
             </div>
@@ -1331,7 +1338,7 @@ export function CompareView({
                   )}
                 >
                   {archived ? metricDisplayValue(sideCompareMetrics[1].value(team))
-                    : formatRankedRating(team.cbbdRatings?.defense, team.cbbdRatings?.defenseRank)}
+                    : formatRankedRating(team.torvik?.adjde, team.torvik?.defenseRank)}
                 </p>
               </div>
             </div>

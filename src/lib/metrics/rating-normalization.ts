@@ -1,10 +1,10 @@
 import type { Team } from "@/lib/schema/team";
 
 export const ratingGaugeMetrics = [
-  { key: "net", label: "Adjusted net", archiveLabel: "Overall", rankKey: "rank" },
-  { key: "offense", label: "Adjusted offense", archiveLabel: "Offense", rankKey: "offenseRank" },
-  { key: "defense", label: "Adjusted defense", archiveLabel: "Defense", rankKey: "defenseRank" },
-  { key: "pace", label: "Pace", archiveLabel: "Tempo", rankKey: "tempoRank" },
+  { key: "net", label: "CBBD net", archiveLabel: "Overall", rankKey: "rank" },
+  { key: "offense", label: "Torvik ADJOE", archiveLabel: "Offense", rankKey: "offenseRank" },
+  { key: "defense", label: "Torvik ADJDE", archiveLabel: "Defense", rankKey: "defenseRank" },
+  { key: "pace", label: "CBBD pace", archiveLabel: "Tempo", rankKey: "tempoRank" },
 ] as const;
 
 export function gaugeValues(team: Team, imported: boolean) {
@@ -16,7 +16,12 @@ export function gaugeValues(team: Team, imported: boolean) {
       defenseRank: metrics.defRank, tempoRank: metrics.tempoRank,
     };
   }
-  return { ...team.cbbdRatings, pace: metrics.pace, tempoRank: null };
+  return {
+    net: team.cbbdRatings?.net, rank: team.cbbdRatings?.rank,
+    offense: team.torvik?.adjoe, offenseRank: team.torvik?.offenseRank,
+    defense: team.torvik?.adjde, defenseRank: team.torvik?.defenseRank,
+    pace: metrics.pace, tempoRank: null,
+  };
 }
 
 export const radarMetricGroups = [

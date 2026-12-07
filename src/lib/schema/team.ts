@@ -82,6 +82,12 @@ export const resumeMetricsSchema = z.object({
 });
 
 const winCount = z.number().int().nonnegative();
+export const torvikEntrySchema = z.object({
+  rank: z.number().int().positive(),
+  adjoe: z.number().positive(), adjde: z.number().positive(),
+  offenseRank: z.number().int().positive(), defenseRank: z.number().int().positive(),
+});
+
 export const ncaaTeamSheetEntrySchema = z.object({
   netRank: z.number().int().positive(),
   wabRank: z.number().int().positive(),
@@ -118,7 +124,8 @@ export const teamSheetSchema = z.object({
 export const teamSchema = teamSheetSchema.extend({
   // A displayed season can be awaiting its first NCAA report.
   resumeMetrics: resumeMetricsSchema.partial({ q1Wins: true, q1Losses: true }),
-  ncaaSheet: ncaaTeamSheetEntrySchema.extend({ season: z.number().int(), asOf: z.iso.date() }).optional(),
+  ncaaSheet: ncaaTeamSheetEntrySchema.extend({ season: z.number().int(), asOf: z.iso.date(), gamesThrough: z.iso.date().optional() }).optional(),
+  torvik: torvikEntrySchema.extend({ season: z.number().int(), asOf: z.iso.date() }).optional(),
   cbbdStats: cbbdStatsSchema.optional(),
   cbbdRatings: cbbdRatingsSchema.optional(),
   firstD1Season: z.number().int().nullish(),
