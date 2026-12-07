@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { currentBasketballSeason, formatWab, inDivisionOne, ncaaReportLabel, teamForSeason } from "../src/lib/metrics/team-season.ts";
-import { createRatingBounds, gaugeValues, metricWinnerClass, normalizeRadarToPercent } from "../src/lib/metrics/rating-normalization.ts";
+import { createRatingBounds, formatTorvikMargin, gaugeValues, metricWinnerClass, normalizeRadarToPercent } from "../src/lib/metrics/rating-normalization.ts";
 
 const sheet = {
   id: "duke",
@@ -67,7 +67,8 @@ test("CBBD rankings and team stats can refresh independently without leaking acr
   const stored = { ...sheet, cbbdRatings: ratings, cbbdStats: { ...snapshot, season: 2026 } };
   const current = teamForSeason(stored, 2027);
   assert.deepEqual(current.record, sheet.record);
-  assert.equal(gaugeValues(current, false).rank, 11);
+  assert.equal(current.cbbdRatings.rank, 11);
+  assert.equal(gaugeValues(current, false, [current]).rank, undefined);
   const archived = teamForSeason(stored, 2026);
   assert.deepEqual(archived.record, snapshot.record);
   assert.equal(Object.hasOwn(archived, "cbbdRatings"), false);
@@ -91,8 +92,8 @@ test("Torvik owns the current season's efficiency values and ranks independently
   assert.equal(current.predictiveMetrics.bartTorvikRank, 9);
   assert.equal(current.predictiveMetrics.offenseAdj, 119.4);
   assert.equal(current.predictiveMetrics.defenseAdj, 97.7);
-  assert.deepEqual(gaugeValues(current, false), {
-    net: 24, rank: 4, offense: 119.4, offenseRank: 12, defense: 97.7, defenseRank: 6,
+  assert.deepEqual(gaugeValues(current, false, [current]), {
+    net: 119.4 - 97.7, rank: 1, offense: 119.4, offenseRank: 12, defense: 97.7, defenseRank: 6,
     pace: undefined, tempoRank: null,
   });
   assert.deepEqual(teamForSeason(stored, 2026), sheet);
@@ -101,7 +102,23 @@ test("Torvik owns the current season's efficiency values and ranks independently
   assert.equal(following.predictiveMetrics.bartTorvikRank, null);
   const awaiting = teamForSeason({ ...sheet, cbbdRatings }, 2027);
   assert.equal(gaugeValues(awaiting, false).offense, undefined);
-  assert.equal(gaugeValues(awaiting, false).net, 24);
+  assert.equal(gaugeValues(awaiting, false).net, undefined);
+});
+
+test("Torvik margin uses both full-precision efficiencies for the value, rank and gauge bounds", () => {
+  const team = (adjoe, adjde) => ({ ...sheet, torvik: { adjoe, adjde, rank: 9 } });
+  const leader = team(124.1744, 90.3370);
+  const tied = team(130, 100);
+  const trailing = team(98, 110);
+  const league = [leader, team(124.17, 90.34), tied, team(127, 97), trailing, team(124.2, null), team(null, 90)];
+  const ratings = league.map(candidate => gaugeValues(candidate, false, league));
+  assert.deepEqual(ratings.map(r => r.rank), [1, 2, 3, 3, 5, undefined, undefined]);
+  assert.deepEqual(ratings.map(r => formatTorvikMargin(r.net)), ["+33.8", "+33.8", "+30.0", "+30.0", "-12.0", "-", "-"]);
+  assert.equal(formatTorvikMargin(0), "0.0");
+  assert.deepEqual(createRatingBounds(league, false).net, { min: -12, max: 124.1744 - 90.3370 });
+  const archived = { ...leader, predictiveMetrics: { overallRating: 31.4, evanMiyaRank: 5 } };
+  assert.equal(gaugeValues(archived, true, league).net, 31.4);
+  assert.equal(gaugeValues(archived, true, league).rank, 5);
 });
 
 test("the app and the nightly job switch seasons on July 1 UTC", () => {

@@ -1,13 +1,29 @@
 import type { Team } from "@/lib/schema/team";
 
 export const ratingGaugeMetrics = [
-  { key: "net", label: "CBBD net", archiveLabel: "Overall", rankKey: "rank" },
+  { key: "net", label: "Torvik margin", archiveLabel: "Overall", rankKey: "rank" },
   { key: "offense", label: "Torvik ADJOE", archiveLabel: "Offense", rankKey: "offenseRank" },
   { key: "defense", label: "Torvik ADJDE", archiveLabel: "Defense", rankKey: "defenseRank" },
   { key: "pace", label: "CBBD pace", archiveLabel: "Tempo", rankKey: "tempoRank" },
 ] as const;
 
-export function gaugeValues(team: Team, imported: boolean) {
+function torvikMargin(team: Team) {
+  const torvik = team.torvik;
+  if (torvik?.adjoe == null || torvik.adjde == null) return undefined;
+  return torvik.adjoe - torvik.adjde;
+}
+
+const marginFormatter = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
+export function formatTorvikMargin(margin: number | null | undefined) {
+  return margin == null ? "-" : marginFormatter.format(margin);
+}
+
+export function gaugeValues(team: Team, imported: boolean, league?: Team[]) {
   const metrics = team.predictiveMetrics;
   if (imported) {
     return {
@@ -16,8 +32,17 @@ export function gaugeValues(team: Team, imported: boolean) {
       defenseRank: metrics.defRank, tempoRank: metrics.tempoRank,
     };
   }
+  const net = torvikMargin(team);
+  let rank: number | undefined;
+  if (net !== undefined && league?.length) {
+    rank = 1;
+    for (const other of league) {
+      const margin = torvikMargin(other);
+      if (margin !== undefined && margin > net) rank++;
+    }
+  }
   return {
-    net: team.cbbdRatings?.net, rank: team.cbbdRatings?.rank,
+    net, rank,
     offense: team.torvik?.adjoe, offenseRank: team.torvik?.offenseRank,
     defense: team.torvik?.adjde, defenseRank: team.torvik?.defenseRank,
     pace: metrics.pace, tempoRank: null,

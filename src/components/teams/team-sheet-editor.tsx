@@ -300,7 +300,7 @@ export function TeamSheetEditor({
             {ncaaReportLabel(displayTeam.ncaaSheet.asOf, displayTeam.ncaaSheet.gamesThrough)} · NET, WAB and quadrant records
           </p>}
           {displayTeam.torvik && <p className="text-sm text-muted-foreground">
-            {torvikReportLabel(displayTeam.torvik.asOf)} · T-Rank, ADJOE and ADJDE
+            {torvikReportLabel(displayTeam.torvik.asOf)} · T-Rank, ADJOE, ADJDE and adjusted margin (ADJOE − ADJDE)
           </p>}
           <div className="flex flex-wrap gap-2">
             {parsedTags.map((tag) => (

@@ -8,6 +8,7 @@ import { usesImportedRatings } from "@/lib/metrics/team-season";
 import {
   createRatingBounds,
   createRadarBounds,
+  formatTorvikMargin,
   metricWinnerClass,
   normalizeRadarToPercent,
   gaugeValues,
@@ -49,7 +50,7 @@ function formatRatingValue(value: number | null | undefined) {
 
 export function RatingGauges({ team, teams, opponent = null, season, className, section }: RatingGaugesProps) {
   const imported = usesImportedRatings(season);
-  const ratings = gaugeValues(team, imported);
+  const ratings = gaugeValues(team, imported, teams);
   const opponentRatings = opponent ? gaugeValues(opponent, imported) : null;
   const bounds = createRatingBounds(teams, imported);
   const radarBounds = createRadarBounds(teams);
@@ -66,6 +67,7 @@ export function RatingGauges({ team, teams, opponent = null, season, className, 
           const opponentValue = opponentRatings?.[metric.key];
           const higherIsBetter = imported || metric.key !== "defense";
           const pace = !imported && metric.key === "pace";
+          const margin = !imported && metric.key === "net";
           const label = imported ? metric.archiveLabel : metric.label;
           const normalizedPercent = normalizeRadarToPercent(value, bounds[metric.key], higherIsBetter);
           const normalizedValue = normalizedPercent ?? 0;
@@ -89,7 +91,7 @@ export function RatingGauges({ team, teams, opponent = null, season, className, 
           return (
             <div key={metric.key} data-gauge-card="" className="rounded-md border p-2">
               <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
-                <p className="font-medium text-muted-foreground">{label}</p>
+                <p className="font-medium text-muted-foreground" title={margin ? "Torvik adjusted offense minus adjusted defense, in points per 100 possessions" : undefined}>{label}</p>
                 {rank ? (
                   <span className="rounded-sm border px-1 py-0.5 text-[10px] text-muted-foreground">
                     #{rank}
@@ -137,7 +139,7 @@ export function RatingGauges({ team, teams, opponent = null, season, className, 
 
                 <div className="min-w-0">
                   <p className={cn("text-sm font-semibold", !pace && metricWinnerClass(value, opponentValue, higherIsBetter))}>
-                    {formatRatingValue(value)}
+                    {margin ? formatTorvikMargin(value) : formatRatingValue(value)}
                   </p>
                   <p className="text-[10px] text-muted-foreground">{imported ? "raw rating" : pace ? "poss / 40 min" : "pts / 100 poss"}</p>
                 </div>
