@@ -36,7 +36,7 @@ function RankingCard({ entry, rank, range }: { entry: HistoryRanking; rank: numb
     <li data-team={entry.team}>
       <details className={styles.rankRow}>
         <summary aria-label={`Rank ${rank}, ${entry.team}, average Elo ${average}, calculation and season coverage`}>
-          <span className={styles.rowRank}>{rank}</span>
+          <span className={styles.rowRank}>#{rank}</span>
           <span className={styles.rowTeam}>
             {team.logo && team.logo !== failedLogo && (
               <Image src={team.logo} alt="" width={24} height={24} unoptimized onError={() => setFailedLogo(team.logo)} />

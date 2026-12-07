@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
-import { formatRecord } from "@/lib/format";
+import { formatRank, formatRecord } from "@/lib/format";
 import type { Team } from "@/lib/schema/team";
 import { formatWab } from "@/lib/metrics/team-season";
 
@@ -61,9 +61,9 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
   {
     id: "predictive", label: "Predictive rankings",
     columns: [
-      { label: "NET", description: "NCAA Evaluation Tool rank", sortKey: "net", width: "3.75rem", source: "net", value: (t) => t.predictiveMetrics.netRanking },
-      { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => t.cbbdRatings?.rank },
-      { label: "T-Rank", description: "Bart Torvik overall rank", sortKey: "torvik", width: "4.75rem", source: "torvik", value: (t) => t.torvik?.rank },
+      { label: "NET", description: "NCAA Evaluation Tool rank", sortKey: "net", width: "3.75rem", source: "net", value: (t) => formatRank(t.predictiveMetrics.netRanking) },
+      { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => formatRank(t.cbbdRatings?.rank) },
+      { label: "T-Rank", description: "Bart Torvik overall rank", sortKey: "torvik", width: "4.75rem", source: "torvik", value: (t) => formatRank(t.torvik?.rank) },
       { label: "ADJOE", description: "Bart Torvik adjusted points scored per 100 possessions", sortKey: "offense", width: "4.75rem", source: "torvik", value: (t) => t.torvik?.adjoe.toFixed(1) },
       { label: "ADJDE", description: "Bart Torvik adjusted points allowed per 100 possessions", sortKey: "defense", width: "4.75rem", source: "torvik", value: (t) => t.torvik?.adjde.toFixed(1) },
     ],
@@ -71,7 +71,7 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
   {
     id: "resume", label: "Résumé",
     columns: [
-      { label: "WAB Rk", description: "NCAA Wins Above Bubble rank", sortKey: "wabRank", width: "5.125rem", value: (t) => t.ncaaSheet && `#${t.ncaaSheet.wabRank}` },
+      { label: "WAB Rk", description: "NCAA Wins Above Bubble rank", sortKey: "wabRank", width: "5.125rem", value: (t) => formatRank(t.ncaaSheet?.wabRank) },
       { label: "WAB", description: "NCAA Wins Above Bubble", sortKey: "wab", width: "4.5rem", value: (t) => t.ncaaSheet && formatWab(t.ncaaSheet.wab) },
     ],
   },

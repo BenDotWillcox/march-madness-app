@@ -22,7 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { formatRankedRating, formatRecord } from "@/lib/format";
+import { formatRank, formatRankedRating, formatRecord } from "@/lib/format";
 import { getTeamLogoPath, getTeamLogoPlaceholderPath } from "@/lib/team-logo";
 import type { Game } from "@/lib/schema/game";
 import type { BracketState } from "@/lib/schema/bracket";
@@ -46,18 +46,6 @@ function winnerClass(a: number | null | undefined, b: number | null | undefined,
 
   const aWins = lowerIsBetter ? a < b : a > b;
   return aWins ? "font-semibold text-emerald-800" : "";
-}
-
-function metricDisplayValue(value: unknown) {
-  if (typeof value !== "number" || Number.isNaN(value)) {
-    return "-";
-  }
-
-  if (Number.isInteger(value)) {
-    return String(value);
-  }
-
-  return value.toFixed(1);
 }
 
 function formatQuadRecord(wins: number | undefined, losses: number | undefined) {
@@ -1285,7 +1273,7 @@ export function CompareView({
                     <div key={metric.label} className="space-y-1 text-center">
                       <p className="text-xs text-muted-foreground">{metric.label}</p>
                       <p className={cn("text-base font-medium", metricClass(team, opponent, metric))}>
-                        {metricDisplayValue(value)}
+                        {formatRank(value)}
                       </p>
                     </div>
                   );
@@ -1303,7 +1291,7 @@ export function CompareView({
                     <div key={metric.label} className="space-y-1 text-center">
                       <p className="text-xs text-muted-foreground">{metric.label}</p>
                       <p className={cn("text-base font-medium", metricClass(team, opponent, metric))}>
-                        {metric.format && value != null ? metric.format(value) : metricDisplayValue(value)}
+                        {value == null ? "-" : (metric.format ?? formatRank)(value)}
                       </p>
                     </div>
                   );
@@ -1321,7 +1309,7 @@ export function CompareView({
                     metricClass(team, opponent, sideCompareMetrics[0]),
                   )}
                 >
-                  {archived ? metricDisplayValue(sideCompareMetrics[0].value(team))
+                  {archived ? formatRank(sideCompareMetrics[0].value(team))
                     : formatRankedRating(team.torvik?.adjoe, team.torvik?.offenseRank)}
                 </p>
               </div>
@@ -1337,7 +1325,7 @@ export function CompareView({
                     metricClass(team, opponent, sideCompareMetrics[1]),
                   )}
                 >
-                  {archived ? metricDisplayValue(sideCompareMetrics[1].value(team))
+                  {archived ? formatRank(sideCompareMetrics[1].value(team))
                     : formatRankedRating(team.torvik?.adjde, team.torvik?.defenseRank)}
                 </p>
               </div>

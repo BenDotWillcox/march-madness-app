@@ -10,6 +10,10 @@ export function formatRecord(wins: number, losses: number) {
   return `${wins}-${losses}`;
 }
 
+export function formatRank(rank: number | null | undefined) {
+  return rank != null && Number.isInteger(rank) && rank > 0 ? `#${rank}` : "—";
+}
+
 export function formatRankedRating(value: number | null | undefined, rank: number | null | undefined) {
   if (value == null || !Number.isFinite(value)) return "—";
   const rating = value.toFixed(1);

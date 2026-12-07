@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatRankedRating } from "@/lib/format";
+import { formatRank, formatRankedRating } from "@/lib/format";
 import { normalizeTeamColor, teamColorInk } from "@/lib/team-color";
 import {
   parseTeamTagsFromEditor,
@@ -83,10 +83,6 @@ function nullableCoordinate(value: string, min: number, max: number) {
   }
 
   return parsed;
-}
-
-function displayValue(value: number | null | undefined) {
-  return value ?? "-";
 }
 
 export function TeamSheetEditor({
@@ -438,23 +434,23 @@ export function TeamSheetEditor({
                 {editingArchivedMetrics ? (
                   <Input id="net" value={net} onChange={(event) => setNet(event.target.value)} />
                 ) : (
-                  <p className="text-base font-semibold">{displayValue(displayTeam.predictiveMetrics.netRanking)}</p>
+                  <p className="text-base font-semibold">{formatRank(displayTeam.predictiveMetrics.netRanking)}</p>
                 )}
               </div>
               {archivedRatings && <div className="space-y-1 text-center">
                 <p className="text-xs text-muted-foreground">KenPom</p>
-                <p className="text-base font-semibold">{displayValue(displayTeam.predictiveMetrics.kenpomAdjEm)}</p>
+                <p className="text-base font-semibold">{formatRank(displayTeam.predictiveMetrics.kenpomAdjEm)}</p>
               </div>}
               <div className="space-y-1 text-center">
                 <p className="text-xs text-muted-foreground">{archivedRatings ? "EvanMiya" : "CBBD rank"}</p>
-                <p className="text-base font-semibold">{displayValue(archivedRatings ? displayTeam.predictiveMetrics.evanMiyaRank : displayTeam.cbbdRatings?.rank)}</p>
+                <p className="text-base font-semibold">{formatRank(archivedRatings ? displayTeam.predictiveMetrics.evanMiyaRank : displayTeam.cbbdRatings?.rank)}</p>
               </div>
               <div className="space-y-1 text-center">
                 <p className="text-xs text-muted-foreground">T-Rank</p>
                 {editingArchivedMetrics ? (
                   <Input id="torvik" value={torvik} onChange={(event) => setTorvik(event.target.value)} />
                 ) : (
-                  <p className="text-base font-semibold">{displayValue(displayTeam.predictiveMetrics.bartTorvikRank)}</p>
+                  <p className="text-base font-semibold">{formatRank(displayTeam.predictiveMetrics.bartTorvikRank)}</p>
                 )}
               </div>
             </div>
@@ -468,7 +464,7 @@ export function TeamSheetEditor({
                 {editingArchivedMetrics ? (
                   <Input id="wab" value={wab} onChange={(event) => setWab(event.target.value)} />
                 ) : (
-                  <p className="text-base font-semibold">{displayValue(displayTeam.resumeMetrics.wab)}</p>
+                  <p className="text-base font-semibold">{formatRank(displayTeam.resumeMetrics.wab)}</p>
                 )}
               </div>
               <div className="space-y-1 text-center">
@@ -476,7 +472,7 @@ export function TeamSheetEditor({
                 {editingArchivedMetrics ? (
                   <Input id="kpi" value={kpi} onChange={(event) => setKpi(event.target.value)} />
                 ) : (
-                  <p className="text-base font-semibold">{archivedRatings ? displayValue(numberOrNull(kpi))
+                  <p className="text-base font-semibold">{archivedRatings ? formatRank(numberOrNull(kpi))
                     : displayTeam.ncaaSheet ? formatWab(displayTeam.ncaaSheet.wab) : "—"}</p>
                 )}
               </div>
@@ -488,7 +484,7 @@ export function TeamSheetEditor({
             <div className="mt-2 space-y-1 text-center">
               <p className="text-xs text-muted-foreground">{archivedRatings ? "Archived adjusted offense" : "Torvik ADJOE"}</p>
               <p className="text-base font-semibold">
-                {archivedRatings ? displayTeam.predictiveMetrics.offenseAdj?.toFixed(1) ?? "—"
+                {archivedRatings ? formatRank(displayTeam.predictiveMetrics.offenseAdj)
                   : formatRankedRating(displayTeam.torvik?.adjoe, displayTeam.torvik?.offenseRank)}
               </p>
             </div>
@@ -499,7 +495,7 @@ export function TeamSheetEditor({
             <div className="mt-2 space-y-1 text-center">
               <p className="text-xs text-muted-foreground">{archivedRatings ? "Archived adjusted defense" : "Torvik ADJDE"}</p>
               <p className="text-base font-semibold">
-                {archivedRatings ? displayTeam.predictiveMetrics.defenseAdj?.toFixed(1) ?? "—"
+                {archivedRatings ? formatRank(displayTeam.predictiveMetrics.defenseAdj)
                   : formatRankedRating(displayTeam.torvik?.adjde, displayTeam.torvik?.defenseRank)}
               </p>
             </div>
