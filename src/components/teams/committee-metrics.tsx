@@ -1,12 +1,10 @@
-import { formatRank } from "@/lib/format";
+import { committeeMetricGroups, committeeMetricLabels, type CommitteeMetricKey } from "@/lib/committee/groups";
+import { formatRank, formatRankedRating, formatRecord } from "@/lib/format";
 import { formatWab } from "@/lib/metrics/team-season";
 import type { Team } from "@/lib/schema/team";
 import { cn } from "@/lib/utils";
+import styles from "./committee-metrics.module.css";
 
-const ranks = [
-  ["net", "NET"], ["kpi", "KPI"], ["bpi", "BPI"], ["sor", "SOR"],
-  ["kenpom", "KenPom"], ["torvik", "Torvik"], ["wab", "WAB rank"],
-] as const;
 const averages = [
   ["average", "Overall", "Average of KPI, SOR, WAB rank, BPI, KenPom and Torvik"],
   ["resumeAverage", "Résumé", "Average of KPI, SOR and WAB rank"],
@@ -20,17 +18,37 @@ function better(value: number | null | undefined, other: number | null | undefin
 type Metric = {
   label: string;
   value: (team: Team) => number | null | undefined;
-  format: (value: number) => string;
+  format: (value: number, team: Team) => string;
   lowerIsBetter: boolean;
   description?: string;
 };
 
-const rankingMetrics: Metric[] = [
-  ...ranks.map(([key, label]) => ({
-    label, value: (team: Team) => team.committee?.[key], format: formatRank, lowerIsBetter: true,
-  })),
-  { label: "WAB", description: "Wins above bubble from the NCAA team sheet", value: team => team.ncaaSheet?.wab, format: formatWab, lowerIsBetter: false },
-];
+type Quad = "q1" | "q2" | "q3" | "q4";
+type RankKey = "net" | "kpi" | "bpi" | "sor" | "kenpom" | "torvik" | "wabRank";
+
+function workbookRank(key: RankKey): Metric {
+  return {
+    label: key === "wabRank" ? "WAB rank" : committeeMetricLabels[key],
+    value: team => team.committee?.[key === "wabRank" ? "wab" : key],
+    format: formatRank,
+    lowerIsBetter: true,
+  };
+}
+
+const measures: Record<Exclude<CommitteeMetricKey, Quad>, Metric> = {
+  net: workbookRank("net"), kpi: workbookRank("kpi"), bpi: workbookRank("bpi"), sor: workbookRank("sor"),
+  kenpom: workbookRank("kenpom"), torvik: workbookRank("torvik"), wabRank: workbookRank("wabRank"),
+  wab: { label: "WAB", description: "Wins above bubble from the NCAA team sheet", value: team => team.ncaaSheet?.wab, format: formatWab, lowerIsBetter: false },
+  adjoe: {
+    label: committeeMetricLabels.adjoe, description: "Torvik adjusted offensive efficiency and national rank",
+    value: team => team.torvik?.adjoe, format: (value, team) => formatRankedRating(value, team.torvik?.offenseRank), lowerIsBetter: false,
+  },
+  adjde: {
+    label: committeeMetricLabels.adjde, description: "Torvik adjusted defensive efficiency and national rank",
+    value: team => team.torvik?.adjde, format: (value, team) => formatRankedRating(value, team.torvik?.defenseRank), lowerIsBetter: true,
+  },
+};
+const rankingMetrics = [measures.net, measures.kpi, measures.bpi, measures.sor, measures.kenpom, measures.torvik, measures.wabRank, measures.wab];
 const averageMetrics: Metric[] = averages.map(([key, label, description]) => ({
   label, description, value: team => team.committee?.[key], format: value => value.toFixed(2), lowerIsBetter: true,
 }));
@@ -39,30 +57,47 @@ function reading(metric: Metric, team: Team, opponent?: Team | null) {
   const value = metric.value(team);
   const wins = opponent && better(value, metric.value(opponent), metric.lowerIsBetter);
   return <span className={cn("tabular-nums", wins && "font-semibold text-emerald-800")}>
-    {value == null ? "—" : metric.format(value)}
+    {value == null ? "—" : metric.format(value, team)}
   </span>;
 }
 
-export function CommitteeMetrics({ team, opponent, className, compact = false }: {
-  team: Team; opponent?: Team | null; className?: string; compact?: boolean;
+function groupedReading(key: CommitteeMetricKey, team: Team, opponent?: Team | null) {
+  if (key === "q1" || key === "q2" || key === "q3" || key === "q4") {
+    const wins = team.resumeMetrics[`${key}Wins`];
+    const losses = team.resumeMetrics[`${key}Losses`];
+    return wins == null || losses == null ? "—" : formatRecord(wins, losses);
+  }
+  return reading(measures[key], team, opponent);
+}
+
+export function CommitteeMetrics({ team, opponent, className, compact = false, part = "all" }: {
+  team: Team; opponent?: Team | null; className?: string; compact?: boolean; part?: "core" | "quads" | "all";
 }) {
-  const compactItem = compact ? "min-[72rem]:flex min-[72rem]:flex-wrap min-[72rem]:items-baseline min-[72rem]:justify-center min-[72rem]:gap-x-1" : undefined;
+  const groups = committeeMetricGroups.filter(group => group.id === "quad" ? part !== "core" : part !== "quads");
   return (
-    <section className={cn("min-w-0 rounded-md border px-2 py-1.5 text-center", compact && "min-[72rem]:p-1", className)} aria-label="Committee metrics">
-      <p className="text-sm font-semibold">Committee rankings</p>
-      <dl className={cn("mt-1 grid grid-cols-4 gap-x-1 gap-y-1.5", compact && "min-[72rem]:mt-0 min-[72rem]:gap-y-0")}>
-        {rankingMetrics.map(metric => <div key={metric.label} className={compactItem}>
-          <dt title={metric.description} className="text-xs text-muted-foreground">{metric.label}</dt>
-          <dd className="text-sm font-medium">{reading(metric, team, opponent)}</dd>
-        </div>)}
-      </dl>
-      <p className="mt-1.5 border-t pt-1 text-xs font-semibold">Workbook averages</p>
-      <dl className="grid grid-cols-3 gap-1">
-        {averageMetrics.map(metric => <div key={metric.label} className={compactItem}>
-          <dt title={metric.description} className="text-xs text-muted-foreground">{metric.label}</dt>
-          <dd className="text-sm font-medium">{reading(metric, team, opponent)}</dd>
-        </div>)}
-      </dl>
+    <section className={cn(styles.panel, compact && styles.compact, className)} aria-label="Committee metrics">
+      <div className={styles.groups}>
+        {groups.map(group => (
+          <div className={styles.group} data-group={group.id} key={group.id}>
+            <h5 className={styles.heading}>{group.label}</h5>
+            <dl className={styles.readings}>
+              {group.keys.map(key => <div key={key}>
+                <dt>{committeeMetricLabels[key]}</dt>
+                <dd>{groupedReading(key, team, opponent)}</dd>
+              </div>)}
+            </dl>
+          </div>
+        ))}
+      </div>
+      {part !== "core" && <details className={styles.averages}>
+        <summary>Workbook averages</summary>
+        <dl className={styles.readings}>
+          {averageMetrics.map(metric => <div key={metric.label}>
+            <dt title={metric.description}>{metric.label}</dt>
+            <dd>{reading(metric, team, opponent)}</dd>
+          </div>)}
+        </dl>
+      </details>}
     </section>
   );
 }

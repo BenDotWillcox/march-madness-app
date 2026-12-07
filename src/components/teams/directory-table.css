@@ -148,6 +148,11 @@
   --source-ink: #253e77;
   --source-paper: #e9edf8;
 }
+.directory-table [data-source="espn"] {
+  --source-accent: #d00;
+  --source-ink: #94151b;
+  --source-paper: #fff0f0;
+}
 
 .directory-table .directory-labels button {
   display: inline-flex;

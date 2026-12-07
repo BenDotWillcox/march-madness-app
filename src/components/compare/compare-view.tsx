@@ -1270,7 +1270,9 @@ export function CompareView({
             <p className="text-sm text-muted-foreground">{[team.conference, team.seed ? `Seed ${team.seed}` : null, ...team.tags.map(tag => tag.label)].filter(Boolean).join(" · ")}</p>
           </div>}
           <h4 className={cn("text-base font-semibold", showCommittee && "min-[72rem]:sr-only")}>Core Metrics</h4>
-          {showCommittee ? <CommitteeMetrics compact team={team} opponent={opponent} className="min-[72rem]:col-span-2" /> : (
+          {showCommittee ? (
+            <CommitteeMetrics compact team={team} opponent={opponent} part={phone ? "core" : "all"} className="min-[72rem]:col-span-full" />
+          ) : <>
           <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Predictive</p>
               <div className={cn("mt-2 grid grid-cols-2 gap-2", archived ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
@@ -1286,10 +1288,10 @@ export function CompareView({
                   );
                 })}
               </div>
-          </div>)}
+          </div>
 
-          <div className={cn("grid gap-3", showCommittee ? "grid-cols-2" : "md:grid-cols-3", styles.secondaryMetrics)}>
-            {!showCommittee && <div className="rounded-md border p-3">
+          <div className={cn("grid gap-3 md:grid-cols-3", styles.secondaryMetrics)}>
+            <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Resume</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {resumeCompareMetrics.map((metric) => {
@@ -1304,7 +1306,7 @@ export function CompareView({
                   );
                 })}
               </div>
-            </div>}
+            </div>
 
             <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Offense</p>
@@ -1338,8 +1340,12 @@ export function CompareView({
               </div>
             </div>
           </div>
+          </>}
         </div>}
-        {active && (!phone || phoneSection === "quads") && <div className={cn("space-y-3", styles.quads)}>
+        {showCommittee && active && phone && phoneSection === "quads" && (
+          <CommitteeMetrics compact part="quads" team={team} opponent={opponent} />
+        )}
+        {!showCommittee && active && (!phone || phoneSection === "quads") && <div className={cn("space-y-3", styles.quads)}>
           <h4 className="text-base font-semibold">Quad Records</h4>
           <div className="grid gap-2 sm:grid-cols-4">
             <div className="rounded-md border p-3 text-center">

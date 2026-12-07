@@ -434,8 +434,8 @@ export function TeamSheetEditor({
           <MetricsViewSwitch view={metricsView} onChange={setMetricsView} />
           {showCommittee && <CommitteeSourceNote team={displayTeam} />}
         </div>}
+        {showCommittee ? <CommitteeMetrics team={displayTeam} /> : (
         <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-12">
-          {showCommittee ? <CommitteeMetrics team={displayTeam} className="col-span-2 lg:col-span-8" /> : <>
           <div className="col-span-2 rounded-md border p-3 sm:col-span-1 lg:col-span-5">
             <p className="text-center text-sm font-semibold">Predictive</p>
             <div className={`mt-2 grid gap-2 ${archivedRatings ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}>
@@ -489,7 +489,6 @@ export function TeamSheetEditor({
             </div>
           </div>
 
-          </>}
           <div className="rounded-md border p-3 lg:col-span-2">
             <p className="text-center text-sm font-semibold">Offense</p>
             <div className="mt-2 space-y-1 text-center">
@@ -511,10 +510,10 @@ export function TeamSheetEditor({
               </p>
             </div>
           </div>
-        </div>
+        </div>)}
       </div>
 
-      <div className="space-y-3">
+      {!showCommittee && <div className="space-y-3">
         <h3 className="text-lg font-semibold">Quad Records</h3>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
           <div className="rounded-md border p-3">
@@ -578,7 +577,7 @@ export function TeamSheetEditor({
             )}
           </div>
         </div>
-      </div>
+      </div>}
 
       </ScoutingTabs>
       {bracketState && (

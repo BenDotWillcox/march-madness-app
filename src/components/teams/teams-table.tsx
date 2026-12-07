@@ -17,6 +17,7 @@ import {
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { CommitteeSourceNote, MetricsViewSwitch, useMetricsView } from "@/components/teams/metrics-view-switch";
 import { formatRank, formatRecord } from "@/lib/format";
+import { committeeMetricGroups, committeeMetricLabels, type CommitteeMetricKey } from "@/lib/committee/groups";
 import type { Team } from "@/lib/schema/team";
 import { formatWab } from "@/lib/metrics/team-season";
 
@@ -47,7 +48,7 @@ type DirectoryColumn = {
   label: string;
   width: string;
   sortKey?: SortKey;
-  source?: "net" | "cbbd" | "torvik" | "kenpom";
+  source?: "net" | "cbbd" | "torvik" | "kenpom" | "espn";
   committeeKey?: CommitteeKey;
   description?: string;
   value: (team: Team) => ReactNode;
@@ -55,17 +56,25 @@ type DirectoryColumn = {
 
 type ColumnGroup = { id: string; label: string; phoneLabel: string; columns: DirectoryColumn[] };
 const adjustedOffense: DirectoryColumn = {
-  label: "AdjOE", description: "Bart Torvik adjusted points scored per 100 possessions",
+  label: "ADJOE", description: "Bart Torvik adjusted points scored per 100 possessions",
   sortKey: "offense", width: "4.75rem", source: "torvik", value: t => t.torvik?.adjoe.toFixed(1),
 };
 const adjustedDefense: DirectoryColumn = {
-  label: "AdjDE", description: "Bart Torvik adjusted points allowed per 100 possessions",
+  label: "ADJDE", description: "Bart Torvik adjusted points allowed per 100 possessions",
   sortKey: "defense", width: "4.75rem", source: "torvik", value: t => t.torvik?.adjde.toFixed(1),
 };
 const wabValue: DirectoryColumn = {
-  label: "WAB", description: "NCAA Wins Above Bubble", sortKey: "wab", width: "4.5rem",
+  label: committeeMetricLabels.wab, description: "NCAA Wins Above Bubble", sortKey: "wab", width: "4.5rem",
   value: t => t.ncaaSheet && formatWab(t.ncaaSheet.wab),
 };
+
+function quadColumn(key: "q1" | "q2" | "q3" | "q4"): DirectoryColumn {
+  return {
+    label: committeeMetricLabels[key], width: "3rem",
+    value: team => formatQuadRecord(team.resumeMetrics[`${key}Wins`], team.resumeMetrics[`${key}Losses`]),
+  };
+}
+const quadColumns = { q1: quadColumn("q1"), q2: quadColumn("q2"), q3: quadColumn("q3"), q4: quadColumn("q4") };
 
 const classicGroups: ColumnGroup[] = [
   {
@@ -82,8 +91,8 @@ const classicGroups: ColumnGroup[] = [
       { label: "NET", description: "NCAA Evaluation Tool rank", sortKey: "net", width: "3.75rem", source: "net", value: (t) => formatRank(t.predictiveMetrics.netRanking) },
       { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => formatRank(t.cbbdRatings?.rank) },
       { label: "T-Rank", description: "Bart Torvik overall rank", sortKey: "torvik", width: "4.75rem", source: "torvik", value: (t) => formatRank(t.torvik?.rank) },
-      { ...adjustedOffense, label: "ADJOE" },
-      { ...adjustedDefense, label: "ADJDE" },
+      adjustedOffense,
+      adjustedDefense,
     ],
   },
   {
@@ -95,54 +104,40 @@ const classicGroups: ColumnGroup[] = [
   },
   {
     id: "quad", label: "Quad records", phoneLabel: "Quads",
-    columns: ([1, 2, 3, 4] as const).map((q) => ({
-      label: `Q${q}`,
-      width: "3rem",
-      value: (t) => formatQuadRecord(t.resumeMetrics[`q${q}Wins`], t.resumeMetrics[`q${q}Losses`]),
-    })),
+    columns: Object.values(quadColumns),
   },
 ];
 
-const [profile, , , quad] = classicGroups;
-
 function committeeRankColumn(
   key: Exclude<CommitteeKey, "average" | "resumeAverage" | "qualityAverage">,
-  label: string, width: string, description: string, source?: DirectoryColumn["source"],
-): DirectoryColumn {
+  width: string, description: string, source?: DirectoryColumn["source"],
+): Omit<DirectoryColumn, "label"> {
   return {
-    label, width, description, source, sortKey: `committee.${key}`, committeeKey: key,
+    width, description, source, sortKey: `committee.${key}`, committeeKey: key,
     value: team => formatRank(team.committee?.[key]),
   };
 }
 
+const committeeColumns: Record<CommitteeMetricKey, Omit<DirectoryColumn, "label">> = {
+  kenpom: committeeRankColumn("kenpom", "5.25rem", "KenPom rank", "kenpom"),
+  bpi: committeeRankColumn("bpi", "3.75rem", "ESPN Basketball Power Index rank", "espn"),
+  torvik: committeeRankColumn("torvik", "4.75rem", "Bart Torvik rank", "torvik"),
+  adjoe: adjustedOffense,
+  adjde: adjustedDefense,
+  sor: committeeRankColumn("sor", "3.75rem", "ESPN Strength of Record rank"),
+  kpi: committeeRankColumn("kpi", "3.75rem", "Kevin Pauga Index rank"),
+  wabRank: committeeRankColumn("wab", "5.125rem", "Wins Above Bubble rank"),
+  wab: wabValue,
+  net: committeeRankColumn("net", "3.75rem", "NCAA Evaluation Tool rank", "net"),
+  ...quadColumns,
+};
+const phoneLabels = { predictive: "Predictive", efficiency: "Efficiencies", resume: "Resume", net: "NET", quad: "Quads" };
 const committeeGroups: ColumnGroup[] = [
-  profile,
-  {
-    id: "predictive", label: "Predictive Metrics", phoneLabel: "Predictive",
-    columns: [
-      committeeRankColumn("kenpom", "KenPom", "5.25rem", "KenPom rank", "kenpom"),
-      committeeRankColumn("bpi", "BPI", "3.75rem", "ESPN Basketball Power Index rank"),
-      committeeRankColumn("torvik", "Torvik", "4.75rem", "Bart Torvik rank", "torvik"),
-    ],
-  },
-  {
-    id: "efficiency", label: "Torvik Efficiencies", phoneLabel: "Efficiencies",
-    columns: [adjustedOffense, adjustedDefense],
-  },
-  {
-    id: "resume", label: "Resume", phoneLabel: "Resume",
-    columns: [
-      committeeRankColumn("sor", "SOR", "3.75rem", "ESPN Strength of Record rank"),
-      committeeRankColumn("kpi", "KPI", "3.75rem", "Kevin Pauga Index rank"),
-      committeeRankColumn("wab", "WAB RK", "5.125rem", "Wins Above Bubble rank"),
-      wabValue,
-    ],
-  },
-  {
-    id: "net", label: "NET", phoneLabel: "NET",
-    columns: [committeeRankColumn("net", "NET", "3.75rem", "NCAA Evaluation Tool rank", "net")],
-  },
-  { ...quad, label: "Quad Records" },
+  classicGroups[0],
+  ...committeeMetricGroups.map(({ id, label, keys }) => ({
+    id, label, phoneLabel: phoneLabels[id],
+    columns: keys.map(key => ({ ...committeeColumns[key], label: committeeMetricLabels[key] })),
+  })),
 ];
 
 function directoryColumns(visibleGroups: ColumnGroup[]) {
