@@ -7,7 +7,7 @@ export const ratingGaugeMetrics = [
   { key: "pace", label: "CBBD pace", archiveLabel: "Tempo", rankKey: "tempoRank" },
 ] as const;
 
-function torvikMargin(team: Team) {
+export function torvikMargin(team: Team) {
   const torvik = team.torvik;
   if (torvik?.adjoe == null || torvik.adjde == null) return undefined;
   return torvik.adjoe - torvik.adjde;

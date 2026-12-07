@@ -74,7 +74,7 @@ export function GraphCreator({ teams }: { teams: GraphTeam[] }) {
   }
 
   return (
-    <section className={styles.panel} aria-label="Graph creator" data-court-surface>
+    <section className={styles.panel} aria-label="Graph Creator" data-court-surface>
       <div className={styles.controls}>
         <MetricPicker axis="X" metric={xMetric} onChange={setXMetric} />
         <MetricPicker axis="Y" metric={yMetric} onChange={setYMetric} />

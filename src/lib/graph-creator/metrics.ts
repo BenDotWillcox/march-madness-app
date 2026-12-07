@@ -1,4 +1,4 @@
-import { radarMetricGroups, type RadarMetricKey } from "@/lib/metrics/rating-normalization";
+import { formatTorvikMargin, radarMetricGroups, torvikMargin, type RadarMetricKey } from "@/lib/metrics/rating-normalization";
 import { formatWab, teamForSeason } from "@/lib/metrics/team-season";
 import type { Team } from "@/lib/schema/team";
 import { scoringCategories, type ScoringRates } from "@/lib/scouting/scoring-mix";
@@ -78,6 +78,7 @@ export const graphMetrics: GraphMetric[] = [
   ]),
   ...metricGroup("Bart Torvik", "torvik", [
     ["torvikRank", "T-Rank", "rank"],
+    ["torvikMargin", "Torvik adjusted margin", "pts / 100 poss"],
     ["offense", "Torvik ADJOE", "pts / 100 poss"],
     ["defense", "Torvik ADJDE", "pts / 100 poss", true],
     ["offenseRank", "Torvik ADJOE rank", "rank"],
@@ -107,6 +108,7 @@ export const graphMetrics: GraphMetric[] = [
 const valueFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
 export function formatGraphValue(metric: GraphMetric, value: number) {
+  if (metric.key === "torvikMargin") return formatTorvikMargin(value);
   const number = valueFormat.format(value);
   if (metric.unit === "%") return number + "%";
   if (metric.unit === "rank") return "#" + number;
@@ -125,6 +127,7 @@ export function toGraphTeam(team: Team, season: number, scoring?: { offense: Sco
     ...stats?.record,
     ...sheet.resumeMetrics,
     net: ratings?.net,
+    torvikMargin: torvikMargin(sheet),
     offense: sheet.torvik?.adjoe,
     defense: sheet.torvik?.adjde,
     cbbdRank: ratings?.rank,

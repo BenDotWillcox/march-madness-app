@@ -18,7 +18,7 @@ const sections = [
   { label: "March Madness", href: "/teams" },
   { label: "Cooper History", href: "/cooper-history" },
   { label: "Courtside", href: "/courtside" },
-  { label: "Graph creator", href: "/graph-creator" },
+  { label: "Graph Creator", href: "/graph-creator" },
 ] as const;
 
 const historyTabs = [

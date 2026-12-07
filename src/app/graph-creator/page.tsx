@@ -5,7 +5,7 @@ import { toGraphTeam } from "@/lib/graph-creator/metrics";
 import { currentBasketballSeason } from "@/lib/metrics/team-season";
 
 export const metadata = {
-  title: "Graph creator | March Madness",
+  title: "Graph Creator | March Madness",
   description: "Plot Division I basketball teams by two metrics and filter by conference or NCAA NET rank.",
 };
 
@@ -20,7 +20,7 @@ export default async function GraphCreatorPage() {
       <div className="court-masthead" data-court-surface>
         <div>
           <p className="court-kicker">{season - 1}–{String(season).slice(-2)} season <span>/</span> Division I</p>
-          <h1 className="court-title">Graph creator</h1>
+          <h1 className="court-title">Graph Creator</h1>
         </div>
       </div>
       <GraphCreator teams={teams.map(team => toGraphTeam(team, season, scoringByTeam.get(team.id)))} />
