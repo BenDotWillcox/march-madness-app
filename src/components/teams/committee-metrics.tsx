@@ -1,3 +1,5 @@
+import { useState, type ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import { committeeMetricGroups, committeeMetricLabels, type CommitteeMetricKey } from "@/lib/committee/groups";
 import { formatRank, formatRankedRating, formatRecord } from "@/lib/format";
 import { formatWab } from "@/lib/metrics/team-season";
@@ -16,7 +18,6 @@ function better(value: number | null | undefined, other: number | null | undefin
 }
 
 type Metric = {
-  label: string;
   value: (team: Team) => number | null | undefined;
   format: (value: number, team: Team) => string;
   lowerIsBetter: boolean;
@@ -28,7 +29,6 @@ type RankKey = "net" | "kpi" | "bpi" | "sor" | "kenpom" | "torvik" | "wabRank";
 
 function workbookRank(key: RankKey): Metric {
   return {
-    label: key === "wabRank" ? "WAB rank" : committeeMetricLabels[key],
     value: team => team.committee?.[key === "wabRank" ? "wab" : key],
     format: formatRank,
     lowerIsBetter: true,
@@ -38,18 +38,17 @@ function workbookRank(key: RankKey): Metric {
 const measures: Record<Exclude<CommitteeMetricKey, Quad>, Metric> = {
   net: workbookRank("net"), kpi: workbookRank("kpi"), bpi: workbookRank("bpi"), sor: workbookRank("sor"),
   kenpom: workbookRank("kenpom"), torvik: workbookRank("torvik"), wabRank: workbookRank("wabRank"),
-  wab: { label: "WAB", description: "Wins above bubble from the NCAA team sheet", value: team => team.ncaaSheet?.wab, format: formatWab, lowerIsBetter: false },
+  wab: { description: "Wins above bubble from the NCAA team sheet", value: team => team.ncaaSheet?.wab, format: formatWab, lowerIsBetter: false },
   adjoe: {
-    label: committeeMetricLabels.adjoe, description: "Torvik adjusted offensive efficiency and national rank",
+    description: "Torvik adjusted offensive efficiency and national rank",
     value: team => team.torvik?.adjoe, format: (value, team) => formatRankedRating(value, team.torvik?.offenseRank), lowerIsBetter: false,
   },
   adjde: {
-    label: committeeMetricLabels.adjde, description: "Torvik adjusted defensive efficiency and national rank",
+    description: "Torvik adjusted defensive efficiency and national rank",
     value: team => team.torvik?.adjde, format: (value, team) => formatRankedRating(value, team.torvik?.defenseRank), lowerIsBetter: true,
   },
 };
-const rankingMetrics = [measures.net, measures.kpi, measures.bpi, measures.sor, measures.kenpom, measures.torvik, measures.wabRank, measures.wab];
-const averageMetrics: Metric[] = averages.map(([key, label, description]) => ({
+const averageMetrics: (Metric & { label: string })[] = averages.map(([key, label, description]) => ({
   label, description, value: team => team.committee?.[key], format: value => value.toFixed(2), lowerIsBetter: true,
 }));
 
@@ -61,8 +60,12 @@ function reading(metric: Metric, team: Team, opponent?: Team | null) {
   </span>;
 }
 
+function isQuad(key: CommitteeMetricKey): key is Quad {
+  return key === "q1" || key === "q2" || key === "q3" || key === "q4";
+}
+
 function groupedReading(key: CommitteeMetricKey, team: Team, opponent?: Team | null) {
-  if (key === "q1" || key === "q2" || key === "q3" || key === "q4") {
+  if (isQuad(key)) {
     const wins = team.resumeMetrics[`${key}Wins`];
     const losses = team.resumeMetrics[`${key}Losses`];
     return wins == null || losses == null ? "—" : formatRecord(wins, losses);
@@ -102,7 +105,18 @@ export function CommitteeMetrics({ team, opponent, className, compact = false, p
   );
 }
 
+function comparisonRow(label: string, left: ReactNode, right: ReactNode, description?: string) {
+  return (
+    <tr key={label} className="border-b last:border-0">
+      <th scope="row" title={description} className="py-1 text-left font-normal">{label}</th>
+      <td className="text-right tabular-nums">{left}</td>
+      <td className="text-right tabular-nums">{right}</td>
+    </tr>
+  );
+}
+
 export function CommitteeComparison({ teamA, teamB }: { teamA: Team; teamB: Team }) {
+  const [averagesOpen, setAveragesOpen] = useState(false);
   return (
     <section className="rounded-lg border bg-card p-3">
       <table className="w-full table-fixed text-sm">
@@ -114,16 +128,27 @@ export function CommitteeComparison({ teamA, teamB }: { teamA: Team; teamB: Team
             <th scope="col" className="pb-1 text-right">{teamB.name}</th>
           </tr>
         </thead>
-        {[{ name: "Rankings", metrics: rankingMetrics }, { name: "Workbook averages", metrics: averageMetrics }].map(({ name, metrics }) => (
-          <tbody key={name}>
-            <tr><th scope="rowgroup" colSpan={3} className="bg-muted px-1 py-1 text-left text-xs">{name}</th></tr>
-            {metrics.map(metric => <tr key={metric.label} className="border-b last:border-0">
-              <th scope="row" title={metric.description} className="py-1 text-left font-normal">{metric.label}</th>
-              <td className="text-right">{reading(metric, teamA, teamB)}</td>
-              <td className="text-right">{reading(metric, teamB, teamA)}</td>
-            </tr>)}
+        {committeeMetricGroups.map(group => (
+          <tbody key={group.id} data-group={group.id} className={styles.comparisonGroup}>
+            <tr><th scope="rowgroup" colSpan={3} className={styles.comparisonHeading}>{group.label}</th></tr>
+            {group.keys.map(key => comparisonRow(
+              committeeMetricLabels[key], groupedReading(key, teamA, teamB), groupedReading(key, teamB, teamA),
+              isQuad(key) ? undefined : measures[key].description,
+            ))}
           </tbody>
         ))}
+        <tbody>
+          <tr><th scope="rowgroup" colSpan={3} className="text-left">
+            <button type="button" aria-expanded={averagesOpen} onClick={() => setAveragesOpen(open => !open)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-sm py-2 text-xs font-medium text-muted-foreground">
+              <ChevronRight aria-hidden="true" className={cn("size-3.5", averagesOpen && "rotate-90")} />
+              Workbook averages
+            </button>
+          </th></tr>
+          {averagesOpen && averageMetrics.map(metric => comparisonRow(
+            metric.label, reading(metric, teamA, teamB), reading(metric, teamB, teamA), metric.description,
+          ))}
+        </tbody>
       </table>
     </section>
   );
