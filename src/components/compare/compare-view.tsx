@@ -110,7 +110,7 @@ const archivedRankings: CompareMetric[] = [
   torvikRank,
 ];
 const resumeCompareMetrics: CompareMetric[] = [
-  { label: "WAB", lowerIsBetter: true, value: t => t.resumeMetrics.wab },
+  { label: "WAB rank", lowerIsBetter: true, value: t => t.resumeMetrics.wab },
   { label: "KPI", lowerIsBetter: true, value: t => t.resumeMetrics.kpi },
 ];
 const currentEfficiencies: CompareMetric[] = [

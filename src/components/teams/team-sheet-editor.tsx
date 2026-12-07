@@ -26,7 +26,7 @@ import {
 } from "@/lib/tags";
 import type { TeamNote } from "@/lib/schema/note";
 import type { Team } from "@/lib/schema/team";
-import { currentBasketballSeason, teamForSeason, usesImportedRatings } from "@/lib/metrics/team-season";
+import { currentBasketballSeason, formatWab, ncaaReportLabel, teamForSeason, usesImportedRatings } from "@/lib/metrics/team-season";
 import type { BracketState } from "@/lib/schema/bracket";
 
 type TeamSheetEditorProps = {
@@ -100,6 +100,7 @@ export function TeamSheetEditor({
   const snapshot = team.cbbdStats?.season === season ? team.cbbdStats : undefined;
 
   const [editing, setEditing] = useState(false);
+  const editingArchivedMetrics = editing && archivedRatings;
   const [conference, setConference] = useState(team.conference);
   const [wins, setWins] = useState(String(team.record.wins));
   const [losses, setLosses] = useState(String(team.record.losses));
@@ -210,13 +211,10 @@ export function TeamSheetEditor({
     setStatus("");
   }
 
-  function formatQuadRecord(winsValue: string, lossesValue: string) {
-    const winsNumber = intOrUndefined(winsValue);
-    const lossesNumber = intOrUndefined(lossesValue);
-    if (winsNumber === undefined || lossesNumber === undefined) {
-      return "-";
-    }
-    return `${winsNumber}-${lossesNumber}`;
+  function formatQuadRecord(quad: 1 | 2 | 3 | 4) {
+    const wins = displayTeam.resumeMetrics[`q${quad}Wins`];
+    const losses = displayTeam.resumeMetrics[`q${quad}Losses`];
+    return wins === undefined || losses === undefined ? "-" : `${wins}-${losses}`;
   }
 
   async function saveTeam() {
@@ -302,6 +300,9 @@ export function TeamSheetEditor({
               {" "}Refreshed <time dateTime={snapshot.fetchedAt}>{new Date(snapshot.fetchedAt).toISOString().slice(0, 10)} UTC</time>.
             </p>
           )}
+          {displayTeam.ncaaSheet && <p className="text-sm text-muted-foreground">
+            {ncaaReportLabel(displayTeam.ncaaSheet.asOf)} · NET, WAB and quadrant records
+          </p>}
           <div className="flex flex-wrap gap-2">
             {parsedTags.map((tag) => (
               <Badge
@@ -431,10 +432,10 @@ export function TeamSheetEditor({
             <div className={`mt-2 grid gap-2 ${archivedRatings ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}>
               <div className="space-y-1 text-center">
                 <p className="text-xs text-muted-foreground">NET</p>
-                {editing ? (
+                {editingArchivedMetrics ? (
                   <Input id="net" value={net} onChange={(event) => setNet(event.target.value)} />
                 ) : (
-                  <p className="text-base font-semibold">{displayValue(numberOrNull(net))}</p>
+                  <p className="text-base font-semibold">{displayValue(displayTeam.predictiveMetrics.netRanking)}</p>
                 )}
               </div>
               {archivedRatings && <div className="space-y-1 text-center">
@@ -460,12 +461,13 @@ export function TeamSheetEditor({
             <p className="text-center text-sm font-semibold">Resume</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <div className="space-y-1 text-center">
-                <p className="text-xs text-muted-foreground">WAB</p>
-                {editing ? (
+                <p className="text-xs text-muted-foreground">WAB rank</p>
+                {editingArchivedMetrics ? (
                   <Input id="wab" value={wab} onChange={(event) => setWab(event.target.value)} />
                 ) : (
-                  <p className="text-base font-semibold">{displayValue(numberOrNull(wab))}</p>
+                  <p className="text-base font-semibold">{displayValue(displayTeam.resumeMetrics.wab)}</p>
                 )}
+                {displayTeam.ncaaSheet && <p className="text-xs text-muted-foreground">{formatWab(displayTeam.ncaaSheet.wab)} WAB</p>}
               </div>
               <div className="space-y-1 text-center">
                 <p className="text-xs text-muted-foreground">KPI</p>
@@ -507,7 +509,7 @@ export function TeamSheetEditor({
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
           <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">Q1</p>
-            {editing ? (
+            {editingArchivedMetrics ? (
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <Input value={q1Wins} onChange={(event) => setQ1Wins(event.target.value)} placeholder="W" />
                 <Input
@@ -517,12 +519,12 @@ export function TeamSheetEditor({
                 />
               </div>
             ) : (
-              <p className="mt-1 text-lg font-semibold">{formatQuadRecord(q1Wins, q1Losses)}</p>
+              <p className="mt-1 text-lg font-semibold">{formatQuadRecord(1)}</p>
             )}
           </div>
           <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">Q2</p>
-            {editing ? (
+            {editingArchivedMetrics ? (
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <Input value={q2Wins} onChange={(event) => setQ2Wins(event.target.value)} placeholder="W" />
                 <Input
@@ -532,12 +534,12 @@ export function TeamSheetEditor({
                 />
               </div>
             ) : (
-              <p className="mt-1 text-lg font-semibold">{formatQuadRecord(q2Wins, q2Losses)}</p>
+              <p className="mt-1 text-lg font-semibold">{formatQuadRecord(2)}</p>
             )}
           </div>
           <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">Q3</p>
-            {editing ? (
+            {editingArchivedMetrics ? (
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <Input value={q3Wins} onChange={(event) => setQ3Wins(event.target.value)} placeholder="W" />
                 <Input
@@ -547,12 +549,12 @@ export function TeamSheetEditor({
                 />
               </div>
             ) : (
-              <p className="mt-1 text-lg font-semibold">{formatQuadRecord(q3Wins, q3Losses)}</p>
+              <p className="mt-1 text-lg font-semibold">{formatQuadRecord(3)}</p>
             )}
           </div>
           <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">Q4</p>
-            {editing ? (
+            {editingArchivedMetrics ? (
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <Input value={q4Wins} onChange={(event) => setQ4Wins(event.target.value)} placeholder="W" />
                 <Input
@@ -562,7 +564,7 @@ export function TeamSheetEditor({
                 />
               </div>
             ) : (
-              <p className="mt-1 text-lg font-semibold">{formatQuadRecord(q4Wins, q4Losses)}</p>
+              <p className="mt-1 text-lg font-semibold">{formatQuadRecord(4)}</p>
             )}
           </div>
         </div>

@@ -81,6 +81,17 @@ export const resumeMetricsSchema = z.object({
   kpi: z.number().nullable().optional(),
 });
 
+const winCount = z.number().int().nonnegative();
+export const ncaaTeamSheetEntrySchema = z.object({
+  netRank: z.number().int().positive(),
+  wabRank: z.number().int().positive(),
+  wab: z.number(),
+  q1Wins: winCount, q1Losses: winCount,
+  q2Wins: winCount, q2Losses: winCount,
+  q3Wins: winCount, q3Losses: winCount,
+  q4Wins: winCount, q4Losses: winCount,
+});
+
 export const teamTagTypeSchema = z.enum(["strength", "weakness"]);
 
 export const teamTagSchema = z.object({
@@ -105,6 +116,9 @@ export const teamSheetSchema = z.object({
 });
 
 export const teamSchema = teamSheetSchema.extend({
+  // A displayed season can be awaiting its first NCAA report.
+  resumeMetrics: resumeMetricsSchema.partial({ q1Wins: true, q1Losses: true }),
+  ncaaSheet: ncaaTeamSheetEntrySchema.extend({ season: z.number().int(), asOf: z.iso.date() }).optional(),
   cbbdStats: cbbdStatsSchema.optional(),
   cbbdRatings: cbbdRatingsSchema.optional(),
   firstD1Season: z.number().int().nullish(),

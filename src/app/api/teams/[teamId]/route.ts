@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { teamRepo } from "@/lib/data/team-repo";
 import { teamInputSchema, teamSheetSchema } from "@/lib/schema/team";
+import { requestedTournamentSeason } from "@/lib/bracket/season";
+import { currentBasketballSeason, teamForSeason } from "@/lib/metrics/team-season";
 
 export const runtime = "nodejs";
 
@@ -11,15 +13,17 @@ type Params = {
   }>;
 };
 
-export async function GET(_: Request, context: Params) {
+export async function GET(request: Request, context: Params) {
   const { teamId } = await context.params;
-  const team = await teamRepo.getTeam(teamId);
+  const requestedSeason = new URL(request.url).searchParams.get("season");
+  const season = requestedSeason ? requestedTournamentSeason(requestedSeason, currentBasketballSeason()) : undefined;
+  const team = await teamRepo.getTeam(teamId, season);
 
   if (!team) {
     return NextResponse.json({ error: "Team not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ team: teamSheetSchema.parse(team) });
+  return NextResponse.json({ team: season ? teamForSeason(team, season) : teamSheetSchema.parse(team) });
 }
 
 export async function PUT(request: Request, context: Params) {

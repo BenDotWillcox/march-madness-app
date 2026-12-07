@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { graphMetrics, type GraphMetric, type GraphTeam } from "@/lib/graph-creator/metrics";
 import { ScatterPlot, type GraphPoint } from "./scatter-plot";
+import { ncaaReportLabel } from "@/lib/metrics/team-season";
 import styles from "./graph-creator.module.css";
 
 const metricGroups = Array.from(new Set(graphMetrics.map(metric => metric.group)));
@@ -62,7 +63,8 @@ export function GraphCreator({ teams }: { teams: GraphTeam[] }) {
   }, [teams, selected, limitEnabled, cutoff, invalidLimit, xMetric, yMetric]);
 
   const sheetLabels = new Set([xMetric, yMetric].filter(metric => metric.source === "sheet").map(metric => metric.label));
-  if (limitEnabled) sheetLabels.add(graphMetrics.find(metric => metric.key === "netRank")!.label);
+  const usesNcaa = limitEnabled || xMetric.source === "ncaa" || yMetric.source === "ncaa";
+  const ncaaAsOf = teams.find(team => team.ncaaAsOf)?.ncaaAsOf;
   const conferenceLabel = selected.length === 0 ? "All conferences"
     : selected.length <= 2 ? selected.join(" + ") : selected.length + " conferences";
 
@@ -124,8 +126,9 @@ export function GraphCreator({ teams }: { teams: GraphTeam[] }) {
               : missingMetrics ? "No teams in this selection have values for both metrics."
               : "No teams match these filters."}
           </div>}
-        {((missingMetrics > 0 && points.length > 0) || sheetLabels.size > 0) && (
+        {((missingMetrics > 0 && points.length > 0) || sheetLabels.size > 0 || usesNcaa) && (
           <footer className={styles.footnote}>
+            {usesNcaa && <p>{ncaaAsOf ? ncaaReportLabel(ncaaAsOf) : "Awaiting this season’s NCAA team sheet."}</p>}
             {missingMetrics > 0 && points.length > 0 && <p>{missingMetrics} {missingMetrics === 1 ? "team is" : "teams are"} missing one or both metrics.</p>}
             {sheetLabels.size > 0 && <p>{[...sheetLabels].join(" and ")} {sheetLabels.size === 1 ? "uses" : "use"} the latest team-sheet import.</p>}
           </footer>

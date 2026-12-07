@@ -68,7 +68,7 @@ export default async function TeamPage({ params, searchParams }: TeamPageProps) 
 
       <TeamSheetEditor
         canCompare={Boolean(otherTeam)}
-        team={team}
+        team={allTeams.find(candidate => candidate.id === team.id) ?? team}
         season={season}
         notes={notes}
         allTeams={allTeams.map((candidate) => teamForSeason(candidate, season))}

@@ -15,25 +15,16 @@ export async function POST(request: Request) {
     let sheetName: string;
     let teams;
 
-    try {
-      const formData = await request.formData();
-      const file = formData.get("file");
-
-      if (file instanceof File && file.size > 0) {
-        const arrayBuffer = await file.arrayBuffer();
-        const parsed = importTeamsFromExcelBuffer(Buffer.from(arrayBuffer), {
-          sourceName: file.name,
-        });
-        teams = parsed.teams;
-        sheetName = parsed.sheetName;
-        importedFrom = parsed.workbookPath;
-      } else {
-        const parsed = await importTeamsFromExcel();
-        teams = parsed.teams;
-        sheetName = parsed.sheetName;
-        importedFrom = parsed.workbookPath;
+    if (request.headers.get("content-type")?.includes("multipart/form-data")) {
+      const file = (await request.formData()).get("file");
+      if (!(file instanceof File) || !file.size) {
+        return NextResponse.json({ error: "Choose a nonempty Excel workbook." }, { status: 400 });
       }
-    } catch {
+      const parsed = importTeamsFromExcelBuffer(Buffer.from(await file.arrayBuffer()), { sourceName: file.name });
+      teams = parsed.teams;
+      sheetName = parsed.sheetName;
+      importedFrom = parsed.workbookPath;
+    } else {
       const parsed = await importTeamsFromExcel();
       teams = parsed.teams;
       sheetName = parsed.sheetName;

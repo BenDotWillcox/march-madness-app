@@ -16,15 +16,38 @@ export function usesImportedRatings(season?: number) {
 
 // Compose only for display. Edit forms and API writes use the original team sheet.
 export function teamForSeason(team: Team, season: number): Team {
-  const { cbbdStats, cbbdRatings, ...sheet } = team;
+  const { cbbdStats, cbbdRatings, ncaaSheet, ...sheet } = team;
   const stats = cbbdStats?.season === season ? cbbdStats : undefined;
+  const ncaa = ncaaSheet?.season === season ? ncaaSheet : undefined;
+  const seasonal = !usesImportedRatings(season);
 
   return {
     ...sheet,
+    ...(ncaa && { ncaaSheet: ncaa }),
     ...(cbbdRatings?.season === season && { cbbdRatings }),
-    ...(stats && {
-      record: stats.record,
-      predictiveMetrics: { ...sheet.predictiveMetrics, ...stats.metrics },
-    }),
+    record: stats?.record ?? sheet.record,
+    predictiveMetrics: {
+      ...sheet.predictiveMetrics, ...stats?.metrics,
+      ...(seasonal && { netRanking: ncaa?.netRank ?? null }),
+    },
+    resumeMetrics: seasonal ? {
+      ...sheet.resumeMetrics, wab: ncaa?.wabRank ?? null,
+      q1Wins: ncaa?.q1Wins, q1Losses: ncaa?.q1Losses,
+      q2Wins: ncaa?.q2Wins, q2Losses: ncaa?.q2Losses,
+      q3Wins: ncaa?.q3Wins, q3Losses: ncaa?.q3Losses,
+      q4Wins: ncaa?.q4Wins, q4Losses: ncaa?.q4Losses,
+    } : sheet.resumeMetrics,
   };
+}
+
+const reportDate = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+});
+
+export function ncaaReportLabel(date: string) {
+  return `NCAA team sheet · ${reportDate.format(new Date(date + "T00:00:00Z"))}`;
+}
+
+export function formatWab(value: number) {
+  return (value > 0 ? "+" : "") + value.toFixed(2);
 }

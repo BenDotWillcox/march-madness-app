@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { teamRepo } from "@/lib/data/team-repo";
 import { teamInputSchema, teamSheetSchema } from "@/lib/schema/team";
 import { requestedTournamentSeason } from "@/lib/bracket/season";
-import { currentBasketballSeason } from "@/lib/metrics/team-season";
+import { currentBasketballSeason, teamForSeason } from "@/lib/metrics/team-season";
 
 export const runtime = "nodejs";
 
@@ -11,6 +11,7 @@ export async function GET(request: Request) {
   const requestedSeason = new URL(request.url).searchParams.get("season") ?? undefined;
   const season = requestedTournamentSeason(requestedSeason, currentBasketballSeason());
   const teams = await teamRepo.listTeams(season);
+  if (requestedSeason) return NextResponse.json({ teams: teams.map(team => teamForSeason(team, season)) });
   return NextResponse.json({ teams: teamSheetSchema.array().parse(teams) });
 }
 

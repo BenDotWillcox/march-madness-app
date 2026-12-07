@@ -193,6 +193,9 @@ export function parseTeamRows(rows: TabularRow[]): TeamInput[] {
   }
 
   const normalizedHeaders = Object.keys(rows[0] ?? {}).map((header) => normalizeHeader(header));
+  if (normalizedHeaders.includes("wabrk") && normalizedHeaders.includes("net_rank")) {
+    throw new Error("This is an NCAA team sheet. Use scripts/import-ncaa-team-sheet.mjs with its publication date.");
+  }
   const requiredColumns = ["name"] as const;
 
   for (const required of requiredColumns) {

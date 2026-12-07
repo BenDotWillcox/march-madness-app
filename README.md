@@ -61,6 +61,20 @@ select * from cbbd.runs order by started_at desc limit 10;
 
 For a new database, apply the [Supabase migrations](supabase/migrations/) to the app’s existing schema. They install the database job and seed the mapping from CBBD team IDs to app team IDs. Add that database’s Vault secret to activate its imports.
 
+## NCAA NET, WAB and quadrant records
+
+Download the men's Division I **Nitty Gritty** Excel export from [NCAA Statistics, NET and Team Sheets](https://www.ncaa.org/championships/march-madness/selections-101/division-i-mens-basketball-championship/). Keep the original workbook. The report date shown by the NCAA matters because the export can omit the date from its cells.
+
+From the app repository, run the command below with the workbook path and its **publication date**. The preview uses the existing server-side Supabase settings in `.env.local`.
+
+```sh
+node --env-file=.env.local scripts/import-ncaa-team-sheet.mjs "NCAA Statistics.xlsx" --date 2026-12-07
+```
+
+After checking the team count and sample values, repeat the command with `--apply`. The app reads the latest publication for the season. Each subsequent workbook takes effect without a deployment or a CBBD request. Importing the same figures twice has no effect. An official correction for a previously imported date requires `--apply --correct`.
+
+The importer matches every active Division I team to its existing ID and checks the complete file before saving a snapshot. An unfamiliar team name stops the import and identifies the source row. Verify the name against the roster and add its exact alias in `scripts/lib/ncaa-team-sheet.mjs` when needed. The NCAA owns NET Rank, WABRk (national rank), WAB (signed wins above bubble) and Q1–Q4 in this import. CBBD continues to supply the nightly playing statistics and overall record. Team edits, notes and the 2026 archive keep their original data.
+
 ## Bracket Data Entry
 
 Bracket game assignments live in `data/brackets/<year>.json`, where the year is the tournament year. Add each new draw in its own file. The bracket page opens the current season and links to the previous year's saved bracket.

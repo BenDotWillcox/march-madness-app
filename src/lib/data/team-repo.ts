@@ -4,13 +4,14 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   cbbdRatingsSchema,
   cbbdStatsSchema,
+  ncaaTeamSheetEntrySchema,
   teamInputSchema,
   teamSchema,
   type Team,
   type TeamInput,
 } from "@/lib/schema/team";
 import { normalizeTeamTags } from "@/lib/tags";
-import { inDivisionOne } from "@/lib/metrics/team-season";
+import { inDivisionOne, usesImportedRatings } from "@/lib/metrics/team-season";
 import {
   teamNoteInputSchema,
   teamNoteSchema,
@@ -127,9 +128,17 @@ function rowToNote(row: NoteRow): TeamNote {
 
 export type TeamUpsertInput = TeamInput & { id?: string };
 
+type NcaaReport = { as_of: string; teams: Record<string, unknown> };
+
+function withNcaaSheet(team: Team, season: number, report: NcaaReport | null): Team {
+  const entry = report?.teams[team.id];
+  if (!entry || !report) return team;
+  return { ...team, ncaaSheet: { season, asOf: report.as_of, ...ncaaTeamSheetEntrySchema.parse(entry) } };
+}
+
 export interface TeamRepo {
   listTeams(season: number): Promise<Team[]>;
-  getTeam(teamId: string): Promise<Team | null>;
+  getTeam(teamId: string, season?: number): Promise<Team | null>;
   upsertTeam(input: TeamUpsertInput): Promise<Team>;
   deleteTeam(teamId: string): Promise<boolean>;
   listNotes(teamId?: string): Promise<TeamNote[]>;
@@ -141,6 +150,15 @@ export interface TeamRepo {
 
 class SupabaseTeamRepo implements TeamRepo {
   private readonly supabase = getSupabaseServerClient();
+
+  private async readNcaaReport(season: number): Promise<NcaaReport | null> {
+    if (usesImportedRatings(season)) return null;
+    const { data, error } = await this.supabase.from("ncaa_team_sheet_snapshots")
+      .select("as_of,teams").eq("season", season)
+      .order("as_of", { ascending: false }).limit(1).maybeSingle<NcaaReport>();
+    if (error) throw new Error(`Failed to load NCAA team sheets: ${error.message}`);
+    return data;
+  }
 
   private async readTeams(): Promise<Team[]> {
     const { data, error } = await this.supabase
@@ -202,14 +220,16 @@ class SupabaseTeamRepo implements TeamRepo {
   }
 
   async listTeams(season: number): Promise<Team[]> {
-    const teams = await this.readTeams();
-    return teams
-      .filter((team) => inDivisionOne(team, season))
+    const [teams, report] = await Promise.all([this.readTeams(), this.readNcaaReport(season)]);
+    return teams.filter(team => inDivisionOne(team, season))
+      .map(team => withNcaaSheet(team, season, report))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  async getTeam(teamId: string): Promise<Team | null> {
-    return this.getTeamById(teamId);
+  async getTeam(teamId: string, season?: number): Promise<Team | null> {
+    if (season === undefined) return this.getTeamById(teamId);
+    const [team, report] = await Promise.all([this.getTeamById(teamId), this.readNcaaReport(season)]);
+    return team && inDivisionOne(team, season) ? withNcaaSheet(team, season, report) : null;
   }
 
   async upsertTeam(input: TeamUpsertInput): Promise<Team> {

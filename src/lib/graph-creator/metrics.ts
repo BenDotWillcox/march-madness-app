@@ -1,5 +1,5 @@
 import { radarMetricGroups, type RadarMetricKey } from "@/lib/metrics/rating-normalization";
-import { teamForSeason } from "@/lib/metrics/team-season";
+import { formatWab, teamForSeason } from "@/lib/metrics/team-season";
 import type { Team } from "@/lib/schema/team";
 import { scoringCategories, type ScoringRates } from "@/lib/scouting/scoring-mix";
 
@@ -7,9 +7,9 @@ export type GraphMetric = {
   key: string;
   label: string;
   group: string;
-  unit: "%" | "rank" | "pts / 100 poss" | "poss / 40 min" | "games";
+  unit: "%" | "rank" | "pts / 100 poss" | "poss / 40 min" | "games" | "wins";
   lowerIsBetter: boolean;
-  source: "cbbd" | "sheet";
+  source: "cbbd" | "sheet" | "ncaa";
 };
 
 export type GraphTeam = {
@@ -17,6 +17,7 @@ export type GraphTeam = {
   name: string;
   conference: string;
   netRank: number | null;
+  ncaaAsOf?: string;
   values: Partial<Record<string, number>>;
 };
 
@@ -87,15 +88,18 @@ export const graphMetrics: GraphMetric[] = [
     ["losses", "Losses", "games", true],
     ["winPct", "Win percentage", "%"],
   ]),
-  ...metricGroup("Team sheet", "sheet", [
+  ...metricGroup("NCAA team sheet", "ncaa", [
     ["netRank", "NCAA NET rank", "rank"],
-    ["torvikRank", "Torvik rank", "rank"],
     ["wabRank", "Wins Above Bubble rank", "rank"],
-    ["kpiRank", "KPI rank", "rank"],
+    ["wab", "Wins Above Bubble", "wins"],
     ...([1, 2, 3, 4] as const).flatMap((q): [string, string, "games", boolean][] => [
       [`q${q}Wins`, `Q${q} wins`, "games", false],
       [`q${q}Losses`, `Q${q} losses`, "games", true],
     ]),
+  ]),
+  ...metricGroup("Team sheet", "sheet", [
+    ["torvikRank", "Torvik rank", "rank"],
+    ["kpiRank", "KPI rank", "rank"],
   ]),
 ];
 
@@ -105,6 +109,7 @@ export function formatGraphValue(metric: GraphMetric, value: number) {
   const number = valueFormat.format(value);
   if (metric.unit === "%") return number + "%";
   if (metric.unit === "rank") return "#" + number;
+  if (metric.key === "wab") return formatWab(value);
   return number;
 }
 
@@ -128,6 +133,7 @@ export function toGraphTeam(team: Team, season: number, scoring?: { offense: Sco
     netRank: sheet.predictiveMetrics.netRanking,
     torvikRank: sheet.predictiveMetrics.bartTorvikRank,
     wabRank: sheet.resumeMetrics.wab,
+    wab: sheet.ncaaSheet?.wab,
     kpiRank: sheet.resumeMetrics.kpi,
   };
   if (scoring) {
@@ -144,6 +150,6 @@ export function toGraphTeam(team: Team, season: number, scoring?: { offense: Sco
   }
   return {
     id: team.id, name: team.name, conference: team.conference,
-    netRank: values.netRank ?? null, values,
+    netRank: values.netRank ?? null, ncaaAsOf: sheet.ncaaSheet?.asOf, values,
   };
 }
