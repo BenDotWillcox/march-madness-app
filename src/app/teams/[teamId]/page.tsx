@@ -4,6 +4,7 @@ import { TeamSheetEditor } from "@/components/teams/team-sheet-editor";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { Button } from "@/components/ui/button";
 import { teamRepo } from "@/lib/data/team-repo";
+import { listTeamsWithCommittee } from "@/lib/data/committee-teams";
 import { loadTeamScouting } from "@/lib/data/team-scouting";
 import { loadLeagueBenchmarks } from "@/lib/data/league-benchmarks";
 import { loadScoringCohort } from "@/lib/data/scoring-medians";
@@ -37,7 +38,7 @@ export default async function TeamPage({ params, searchParams }: TeamPageProps) 
   const season = Math.min(team.lastD1Season ?? currentSeason, currentSeason);
   const archived = season < currentSeason;
   const [allTeams, bracketState, scouting, league, scoringCohort] = await Promise.all([
-    teamRepo.listTeams(season),
+    listTeamsWithCommittee(season),
     loadPublishedBracket(requestedTournamentSeason(travelSeason, season)),
     archived ? null : loadTeamScouting(team.id, season),
     archived ? null : loadLeagueBenchmarks(season),

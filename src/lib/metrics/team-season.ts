@@ -16,7 +16,7 @@ export function usesImportedRatings(season?: number) {
 
 // Compose only for display. Edit forms and API writes use the original team sheet.
 export function teamForSeason(team: Team, season: number): Team {
-  const { cbbdStats, cbbdRatings, ncaaSheet, torvik: torvikSnapshot, ...sheet } = team;
+  const { cbbdStats, cbbdRatings, ncaaSheet, torvik: torvikSnapshot, committee, committeeSource, ...sheet } = team;
   const stats = cbbdStats?.season === season ? cbbdStats : undefined;
   const ncaa = ncaaSheet?.season === season ? ncaaSheet : undefined;
   const seasonal = !usesImportedRatings(season);
@@ -24,6 +24,7 @@ export function teamForSeason(team: Team, season: number): Team {
 
   return {
     ...sheet,
+    ...(committeeSource?.season === season && { committeeSource, ...(committee && { committee }) }),
     ...(ncaa && { ncaaSheet: ncaa }),
     ...(torvik && { torvik }),
     ...(cbbdRatings?.season === season && { cbbdRatings }),

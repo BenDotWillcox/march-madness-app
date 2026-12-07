@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CommitteeEntry } from "@/lib/committee/types";
 import { TEAM_COLOR_HEX_PATTERN } from "@/lib/team-color";
 
 const teamColorSchema = z.string().regex(TEAM_COLOR_HEX_PATTERN, "Must be a 6-digit hex color");
@@ -138,7 +139,25 @@ export const teamInputSchema = teamSheetSchema.omit({
 
 export const teamsFileSchema = z.array(teamSchema);
 
-export type Team = z.infer<typeof teamSchema>;
+export type CommitteeSourceInfo = {
+  season: number;
+  sourceUrl: string;
+  source: "live" | "seed";
+  checkedAt: string;
+  firstSeenAt: string;
+  matched: number;
+  rosterSize: number;
+  netCompared: number;
+  netDifferences: number;
+  ncaaAsOf?: string;
+  ncaaGamesThrough?: string;
+};
+
+// Workbook metrics are a read-only overlay on the season's team sheet.
+export type Team = z.infer<typeof teamSchema> & {
+  committee?: CommitteeEntry;
+  committeeSource?: CommitteeSourceInfo;
+};
 export type TeamInput = z.infer<typeof teamInputSchema>;
 export type TeamTag = z.infer<typeof teamTagSchema>;
 export type TeamTagType = z.infer<typeof teamTagTypeSchema>;

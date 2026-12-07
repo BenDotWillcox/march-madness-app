@@ -5,7 +5,7 @@ import { BracketView } from "@/components/bracket/bracket-view";
 import { Button } from "@/components/ui/button";
 import { requestedTournamentSeason, unpublishedBracketMessage } from "@/lib/bracket/season";
 import { loadPublishedBracket } from "@/lib/data/bracket-repo";
-import { teamRepo } from "@/lib/data/team-repo";
+import { listTeamsWithCommittee } from "@/lib/data/committee-teams";
 import { currentBasketballSeason, teamForSeason } from "@/lib/metrics/team-season";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +71,7 @@ export default async function BracketPage({
     );
   }
 
-  const teams = await teamRepo.listTeams(year);
+  const teams = await listTeamsWithCommittee(year);
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-sm">

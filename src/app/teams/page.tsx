@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { TeamsTable } from "@/components/teams/teams-table";
 import { Button } from "@/components/ui/button";
-import { teamRepo } from "@/lib/data/team-repo";
+import { listTeamsWithCommittee } from "@/lib/data/committee-teams";
 import { currentBasketballSeason, teamForSeason } from "@/lib/metrics/team-season";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const revalidate = 0;
 
 export default async function TeamsPage() {
   const season = currentBasketballSeason();
-  const teams = await teamRepo.listTeams(season);
+  const teams = await listTeamsWithCommittee(season);
 
   return (
     <div className="court-layout">

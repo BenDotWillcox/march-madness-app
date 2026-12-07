@@ -32,7 +32,7 @@
   --ink: #374d3c;
 }
 
-.directory-table [data-group="predictive"] {
+.directory-table [data-group="predictive"], .directory-table [data-group="committee"], .directory-table [data-group="efficiency"] {
   --band: #e2e8ef;
   --label: #f0f3f6;
   --ink: #35475b;
@@ -49,6 +49,19 @@
   --label: #f4efe6;
   --ink: #564b3e;
 }
+
+.directory-table [data-group="averages"] {
+  --band: #dfe7e2;
+  --label: #edf2ed;
+  --ink: #3b5044;
+}
+
+.directory-source-note {
+  flex: none;
+  padding: .35rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.directory-table[data-metrics="committee"][data-view="all"] { min-width: 95rem; }
 
 .directory-table thead {
   position: sticky;
@@ -125,6 +138,11 @@
   --source-ink: #893800;
   --source-paper: #fff0e2;
 }
+.directory-table [data-source="kenpom"] {
+  --source-accent: #283f80;
+  --source-ink: #253e77;
+  --source-paper: #e9edf8;
+}
 
 .directory-table .directory-labels button {
   display: inline-flex;
@@ -193,6 +211,12 @@
   .directory-table tbody td { padding-block: .1875rem; }
 }
 
+@media (min-width: 90rem) {
+  .court-main:has(.directory-panel) {
+    width: min(100% - clamp(2rem, 7vw, 8rem), 104rem);
+  }
+}
+
 @media screen and (min-width: 64rem) and (min-height: 36rem) {
   .court-layout:has(> .directory-panel) {
     display: grid;
@@ -223,6 +247,8 @@
   .directory-masthead .court-action { padding-inline: .65rem; }
   .directory-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; align-items: center; }
   .directory-search { grid-column: 1 / -1; max-width: none; }
+  .directory-view-switch { grid-column: 1 / -1; }
+  .directory-source-note { padding-inline: .8rem; }
   .directory-count { text-align: right; }
   .directory-metric-group {
     display: flex; gap: .45rem; align-items: center;
@@ -234,6 +260,8 @@
   }
   .directory-table:not([data-view="all"]) { min-width: 100%; }
   .directory-table[data-view="predictive"] { min-width: 33rem; }
+  .directory-table[data-view="committee"] { min-width: 38rem; }
+  .directory-table[data-view="averages"] { min-width: 26rem; }
   .directory-table[data-view="quad"] { min-width: 19rem; }
   .directory-table[data-view="profile"] col { width: auto !important; }
   .directory-table[data-view="profile"] col:first-child { width: 36% !important; }

@@ -1,5 +1,6 @@
 import { formatTorvikMargin, radarMetricGroups, torvikMargin, type RadarMetricKey } from "@/lib/metrics/rating-normalization";
 import { formatWab, teamForSeason } from "@/lib/metrics/team-season";
+import type { CommitteeEntry } from "@/lib/committee/types";
 import type { Team } from "@/lib/schema/team";
 import { scoringCategories, type ScoringRates } from "@/lib/scouting/scoring-mix";
 
@@ -7,9 +8,9 @@ export type GraphMetric = {
   key: string;
   label: string;
   group: string;
-  unit: "%" | "rank" | "pts / 100 poss" | "poss / 40 min" | "games" | "wins";
+  unit: "%" | "rank" | "avg rank" | "pts / 100 poss" | "poss / 40 min" | "games" | "wins";
   lowerIsBetter: boolean;
-  source: "cbbd" | "torvik" | "ncaa";
+  source: "cbbd" | "torvik" | "ncaa" | "committee";
 };
 
 export type GraphTeam = {
@@ -53,6 +54,24 @@ function metricGroup(
   }));
 }
 
+const committeeFields = [
+  ["net", "Workbook NET rank", "rank"],
+  ["kpi", "Workbook KPI rank", "rank"],
+  ["bpi", "Workbook BPI rank", "rank"],
+  ["sor", "Workbook SOR rank", "rank"],
+  ["kenpom", "Workbook KenPom rank", "rank"],
+  ["torvik", "Workbook Torvik rank", "rank"],
+  ["wab", "Workbook WAB rank", "rank"],
+  ["average", "Workbook overall average", "avg rank"],
+  ["resumeAverage", "Workbook résumé average", "avg rank"],
+  ["qualityAverage", "Workbook quality average", "avg rank"],
+] as const satisfies ReadonlyArray<readonly [keyof CommitteeEntry, string, "rank" | "avg rank"]>;
+
+const committeeMetrics = committeeFields.map(([field, label, unit]) => ({
+  key: `committee.${field}`, field, label, unit,
+  group: "Committee workbook", source: "committee" as const, lowerIsBetter: true,
+}));
+
 const scoringNames = { inPaint: "paint", fastBreak: "fast-break", offTurnovers: "off-turnover" };
 const scoringMetrics = (["offense", "defense"] as const).flatMap(side =>
   scoringCategories.flatMap(category =>
@@ -84,6 +103,7 @@ export const graphMetrics: GraphMetric[] = [
     ["offenseRank", "Torvik ADJOE rank", "rank"],
     ["defenseRank", "Torvik ADJDE rank", "rank"],
   ]),
+  ...committeeMetrics,
   ...radarMetricGroups.flatMap(group => group.metrics.map((metric): GraphMetric => ({
     key: metric.key, label: radarLabels[metric.key], group: group.label,
     unit: "%", source: "cbbd", lowerIsBetter: !metric.higherIsBetter,
@@ -109,6 +129,7 @@ const valueFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 })
 
 export function formatGraphValue(metric: GraphMetric, value: number) {
   if (metric.key === "torvikMargin") return formatTorvikMargin(value);
+  if (metric.unit === "avg rank") return value.toFixed(2);
   const number = valueFormat.format(value);
   if (metric.unit === "%") return number + "%";
   if (metric.unit === "rank") return "#" + number;
@@ -139,6 +160,9 @@ export function toGraphTeam(team: Team, season: number, scoring?: { offense: Sco
     wabRank: sheet.resumeMetrics.wab,
     wab: sheet.ncaaSheet?.wab,
   };
+  for (const metric of committeeMetrics) {
+    candidates[metric.key] = sheet.committee?.[metric.field];
+  }
   if (scoring) {
     for (const metric of scoringMetrics) {
       candidates[metric.key] = scoring[metric.side][metric.measure][metric.category];

@@ -15,10 +15,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
+import { CommitteeSourceNote, MetricsViewSwitch, useMetricsView } from "@/components/teams/metrics-view-switch";
 import { formatRank, formatRecord } from "@/lib/format";
 import type { Team } from "@/lib/schema/team";
 import { formatWab } from "@/lib/metrics/team-season";
 
+type CommitteeKey = keyof NonNullable<Team["committee"]>;
 type SortKey =
   | "name"
   | "conference"
@@ -29,7 +31,8 @@ type SortKey =
   | "offense"
   | "defense"
   | "wab"
-  | "wabRank";
+  | "wabRank"
+  | `committee.${CommitteeKey}`;
 type SortDirection = "asc" | "desc";
 
 function formatQuadRecord(wins?: number, losses?: number) {
@@ -44,14 +47,16 @@ type DirectoryColumn = {
   label: string;
   width: string;
   sortKey?: SortKey;
-  source?: "net" | "cbbd" | "torvik";
+  source?: "net" | "cbbd" | "torvik" | "kenpom";
+  committeeKey?: CommitteeKey;
   description?: string;
   value: (team: Team) => ReactNode;
 };
 
-const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
+type ColumnGroup = { id: string; label: string; phoneLabel: string; columns: DirectoryColumn[] };
+const classicGroups: ColumnGroup[] = [
   {
-    id: "profile", label: "Team profile",
+    id: "profile", label: "Team profile", phoneLabel: "Profile",
     columns: [
       { label: "Team", sortKey: "name", width: "var(--team-column-width)", value: (t) => <TeamNameWithLogo teamName={t.name} logoSize={30} /> },
       { label: "Conference", sortKey: "conference", width: "7.5rem", value: (t) => t.conference },
@@ -59,7 +64,7 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
     ],
   },
   {
-    id: "predictive", label: "Predictive rankings",
+    id: "predictive", label: "Predictive rankings", phoneLabel: "Predictive",
     columns: [
       { label: "NET", description: "NCAA Evaluation Tool rank", sortKey: "net", width: "3.75rem", source: "net", value: (t) => formatRank(t.predictiveMetrics.netRanking) },
       { label: "CBBD", description: "CollegeBasketballData adjusted net efficiency rank", sortKey: "cbbdRank", width: "4.5rem", source: "cbbd", value: (t) => formatRank(t.cbbdRatings?.rank) },
@@ -69,14 +74,14 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
     ],
   },
   {
-    id: "resume", label: "Résumé",
+    id: "resume", label: "Résumé", phoneLabel: "Résumé",
     columns: [
       { label: "WAB Rk", description: "NCAA Wins Above Bubble rank", sortKey: "wabRank", width: "5.125rem", value: (t) => formatRank(t.ncaaSheet?.wabRank) },
       { label: "WAB", description: "NCAA Wins Above Bubble", sortKey: "wab", width: "4.5rem", value: (t) => t.ncaaSheet && formatWab(t.ncaaSheet.wab) },
     ],
   },
   {
-    id: "quad", label: "Quad records",
+    id: "quad", label: "Quad records", phoneLabel: "Quads",
     columns: ([1, 2, 3, 4] as const).map((q) => ({
       label: `Q${q}`,
       width: "3rem",
@@ -85,11 +90,52 @@ const groups: { id: string; label: string; columns: DirectoryColumn[] }[] = [
   },
 ];
 
-const directoryViews = [
-  ["profile", "Profile"], ["predictive", "Predictive"], ["resume", "Résumé"], ["quad", "Quads"], ["all", "All columns"],
-] as const;
+const [profile, predictive, resume, quad] = classicGroups;
 
-function directoryColumns(visibleGroups: typeof groups) {
+function committeeColumn(
+  key: CommitteeKey, label: string, width: string, description: string, source?: DirectoryColumn["source"],
+): DirectoryColumn {
+  const average = key === "average" || key === "resumeAverage" || key === "qualityAverage";
+  return {
+    label, width, description, source, sortKey: `committee.${key}`, committeeKey: key,
+    value: team => {
+      const number = team.committee?.[key];
+      return average ? number?.toFixed(2) ?? "—" : formatRank(number);
+    },
+  };
+}
+
+const committeeGroups: ColumnGroup[] = [
+  profile,
+  {
+    id: "committee", label: "Committee rankings", phoneLabel: "Rankings",
+    columns: [
+      committeeColumn("net", "NET", "3.75rem", "NCAA Evaluation Tool rank", "net"),
+      committeeColumn("kpi", "KPI", "3.75rem", "Kevin Pauga Index rank"),
+      committeeColumn("bpi", "BPI", "3.75rem", "ESPN Basketball Power Index rank"),
+      committeeColumn("sor", "SOR", "3.75rem", "ESPN Strength of Record rank"),
+      committeeColumn("kenpom", "KenPom", "5.25rem", "KenPom rank", "kenpom"),
+      committeeColumn("torvik", "Torvik", "4.75rem", "Bart Torvik rank", "torvik"),
+      committeeColumn("wab", "WAB Rk", "5.125rem", "Wins Above Bubble rank"),
+    ],
+  },
+  {
+    id: "averages", label: "Workbook averages", phoneLabel: "Averages",
+    columns: [
+      committeeColumn("average", "Average", "5.25rem", "Workbook average of KPI, BPI, SOR, KenPom, Torvik and WAB ranks"),
+      committeeColumn("resumeAverage", "Résumé avg", "6.75rem", "Workbook average of KPI, SOR and WAB ranks"),
+      committeeColumn("qualityAverage", "Quality avg", "6.5rem", "Workbook average of BPI, KenPom and Torvik ranks"),
+    ],
+  },
+  {
+    id: "efficiency", label: "Torvik efficiency", phoneLabel: "Efficiency",
+    columns: predictive.columns.filter(column => column.sortKey === "offense" || column.sortKey === "defense"),
+  },
+  { ...resume, label: "NCAA résumé", columns: resume.columns.filter(column => column.sortKey === "wab") },
+  quad,
+];
+
+function directoryColumns(visibleGroups: ColumnGroup[]) {
   return visibleGroups.flatMap(group => group.columns.map((column, index) => ({
     ...column,
     group: group.id,
@@ -101,9 +147,13 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
+  const [preferredView, setView] = useMetricsView();
+  const sourceTeam = teams.find(team => team.committeeSource);
+  const view = sourceTeam ? preferredView : "classic";
+  const groups = view === "committee" ? committeeGroups : classicGroups;
   const mobile = useMobileLayout();
   const [mobileGroup, setMobileGroup] = useState("all");
-  const groupId = mobile ? mobileGroup : "all";
+  const groupId = mobile && groups.some(group => group.id === mobileGroup) ? mobileGroup : "all";
   const visibleGroups = useMemo(() => {
     if (groupId === "all") return groups;
     return groups.flatMap(group => {
@@ -111,10 +161,14 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
       if (group.id === "profile") return [{ ...group, label: "Team", columns: group.columns.slice(0, 1) }];
       return [];
     });
-  }, [groupId]);
+  }, [groupId, groups]);
   const columns = useMemo(() => directoryColumns(visibleGroups), [visibleGroups]);
-  const [sortKey, setSortKey] = useState<SortKey>("net");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+  const [sortByView, setSortByView] = useState<Record<typeof view, { key: SortKey; direction: SortDirection }>>({
+    classic: { key: "net", direction: "asc" },
+    committee: { key: "committee.average", direction: "asc" },
+  });
+  const { key: sortKey, direction: sortDirection } = sortByView[view];
+  const committeeSortKey = groups.flatMap(group => group.columns).find(column => column.sortKey === sortKey)?.committeeKey;
 
   // Keep the profile title centered over the visible part of its group, down
   // to the width of the frozen team column as the other profile fields leave.
@@ -146,16 +200,11 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
       observer.disconnect();
       viewport.removeEventListener("scroll", sync);
     };
-  }, [groupId]);
+  }, [groupId, view]);
 
   function handleSort(nextKey: SortKey) {
-    if (sortKey === nextKey) {
-      setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
-      return;
-    }
-
-    setSortKey(nextKey);
-    setSortDirection(nextKey === "offense" || nextKey === "wab" ? "desc" : "asc");
+    const descending = sortKey === nextKey ? sortDirection === "asc" : nextKey === "offense" || nextKey === "wab";
+    setSortByView(current => ({ ...current, [view]: { key: nextKey, direction: descending ? "desc" : "asc" } }));
   }
 
   const filteredTeams = useMemo(() => {
@@ -180,6 +229,10 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
         }
         return direction * (aValue - bValue) || a.name.localeCompare(b.name);
       };
+
+      if (committeeSortKey) {
+        return numericSort(a.committee?.[committeeSortKey], b.committee?.[committeeSortKey]);
+      }
 
       if (sortKey === "conference") {
         return direction * (a.conference.localeCompare(b.conference) || a.name.localeCompare(b.name));
@@ -230,7 +283,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
     });
 
     return sorted;
-  }, [query, sortDirection, sortKey, teams]);
+  }, [query, sortDirection, sortKey, teams, committeeSortKey]);
 
   return (
     <section aria-label="Team directory" className="directory-panel" data-court-panel>
@@ -246,17 +299,21 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
             className="h-10 bg-white pl-10"
           />
         </label>
+        {sourceTeam && <div className="directory-view-switch"><MetricsViewSwitch view={view} onChange={setView} /></div>}
         <label className="directory-metric-group">
           Metric group
-          <select value={mobileGroup} onChange={event => setMobileGroup(event.target.value)}>
-            {directoryViews.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          <select value={groupId} onChange={event => setMobileGroup(event.target.value)}>
+            {groups.map(group => <option key={group.id} value={group.id}>{group.phoneLabel}</option>)}
+            <option value="all">All columns</option>
           </select>
         </label>
         <p className="directory-count" aria-live="polite"><strong>{filteredTeams.length}</strong>{query.trim() ? ` of ${teams.length}` : ""} teams</p>
       </div>
+      {view === "committee" && sourceTeam && <div className="directory-source-note"><CommitteeSourceNote team={sourceTeam} /></div>}
 
       <Table
         data-view={groupId}
+        data-metrics={view}
         className="directory-table"
         aria-label="Team rankings and records"
         containerProps={{

@@ -11,8 +11,9 @@ function axisScale(values: number[], tickCount: number, metric: GraphMetric) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const integer = metric.unit === "rank" || metric.unit === "games";
+  const ranked = metric.unit === "rank" || metric.unit === "avg rank";
   const padding = min === max ? Math.max(integer ? 1 : 0.5, Math.abs(min) * .035) : (max - min) * .045;
-  const low = metric.unit === "rank" ? Math.max(1, min - padding)
+  const low = ranked ? Math.max(1, min - padding)
     : integer || metric.unit === "%" ? Math.max(0, min - padding) : min - padding;
   const high = max + padding;
   const rough = (high - low) / tickCount;
@@ -24,7 +25,7 @@ function axisScale(values: number[], tickCount: number, metric: GraphMetric) {
   for (let i = Math.ceil(low / step); i <= Math.floor(high / step); i++) {
     ticks.push(Number((i * step).toPrecision(12)));
   }
-  if (metric.unit === "rank" && low === 1 && ticks[0] !== 1) ticks.unshift(1);
+  if (ranked && low === 1 && ticks[0] !== 1) ticks.unshift(1);
   function fraction(value: number) {
     const ascending = (value - low) / (high - low);
     return metric.lowerIsBetter ? 1 - ascending : ascending;

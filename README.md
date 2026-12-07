@@ -63,6 +63,14 @@ For a new database, apply the [Supabase migrations](supabase/migrations/) to the
 
 ## Directory rankings and efficiencies
 
+The 2026–27 **Committee** view displays NET, KPI, BPI, SOR, KenPom, Torvik and WAB ranks from the workbook’s Combined Analytics tab. Its overall average covers the six ranks other than NET. Its résumé average covers KPI, SOR and WAB, and its quality average covers BPI, KenPom and Torvik. The app adds Torvik ADJOE and ADJDE, the signed NCAA WAB value and NCAA quadrant records. Choose **Classic** on the directory or a team sheet to switch back. The app remembers the selection in that browser. [Source workbook](https://docs.google.com/spreadsheets/d/1rCm8MKYKK-mti-829HBq-iDWZW9lWzWNl_EDS34l1qE/edit?gid=433885341#gid=433885341)
+
+Vercel requests the production directory daily during the 12:00 UTC hour. The workbook cache becomes eligible for refresh after 18 hours. A new export must match the season, columns and active team IDs before it replaces cached rankings. If the cache is empty and the source fails, the app uses the bundled, dated snapshot. Expand the workbook status in the app to see when those values were first observed, when they were checked and how many NET ranks agree with the official NCAA report.
+
+For a new season, update the workbook ID and tab in `src/lib/committee/snapshot.ts`, verify the team aliases against that season’s roster, and capture a validated fallback snapshot. Seasons without a configured workbook use Classic.
+
+### Classic metrics
+
 | Directory columns | Source | Meaning |
 | --- | --- | --- |
 | NET | [NCAA NET rankings](https://www.ncaa.com/rankings/basketball-men/d1/ncaa-mens-basketball-net-rankings) | NCAA Evaluation Tool rank |

@@ -6,6 +6,8 @@ import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, TrendingDown, Tren
 import { TeamNotes } from "@/components/teams/team-notes";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { RatingGauges } from "@/components/teams/rating-gauges";
+import { CommitteeComparison, CommitteeMetrics } from "@/components/teams/committee-metrics";
+import { CommitteeSourceNote, MetricsViewSwitch, useMetricsView } from "@/components/teams/metrics-view-switch";
 import { useMobileLayout } from "@/components/ui/use-mobile-layout";
 import { LineupWorkspace } from "@/components/teams/lineup-workspace";
 import { DirectCompareRadar } from "@/components/compare/direct-compare-radar";
@@ -1050,6 +1052,10 @@ export function CompareView({
   );
 
   const archived = usesImportedRatings(season);
+  const [metricsView, setMetricsView] = useMetricsView();
+  const hasCommitteeView = season === currentBasketballSeason() && teams.some(team => team.committee);
+  const showCommittee = hasCommitteeView && metricsView === "committee";
+  const showMetricsSwitch = view === "direct" || (view === "side-by-side" && (!phone || phoneSection === "rankings"));
   const predictiveCompareMetrics = archived ? archivedRankings : currentRankings;
   const resumeCompareMetrics = archived ? archivedResume : currentResume;
   const sideCompareMetrics = archived ? archivedEfficiencies : currentEfficiencies;
@@ -1263,7 +1269,8 @@ export function CompareView({
             <p className="font-semibold">{team.name} · {formatRecord(team.record.wins, team.record.losses)}</p>
             <p className="text-sm text-muted-foreground">{[team.conference, team.seed ? `Seed ${team.seed}` : null, ...team.tags.map(tag => tag.label)].filter(Boolean).join(" · ")}</p>
           </div>}
-          <h4 className="text-base font-semibold">Core Metrics</h4>
+          <h4 className={cn("text-base font-semibold", showCommittee && "min-[72rem]:sr-only")}>Core Metrics</h4>
+          {showCommittee ? <CommitteeMetrics compact team={team} opponent={opponent} className="min-[72rem]:col-span-2" /> : (
           <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Predictive</p>
               <div className={cn("mt-2 grid grid-cols-2 gap-2", archived ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
@@ -1279,10 +1286,10 @@ export function CompareView({
                   );
                 })}
               </div>
-          </div>
+          </div>)}
 
-          <div className={cn("grid gap-3 md:grid-cols-3", styles.secondaryMetrics)}>
-            <div className="rounded-md border p-3">
+          <div className={cn("grid gap-3", showCommittee ? "grid-cols-2" : "md:grid-cols-3", styles.secondaryMetrics)}>
+            {!showCommittee && <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Resume</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {resumeCompareMetrics.map((metric) => {
@@ -1297,7 +1304,7 @@ export function CompareView({
                   );
                 })}
               </div>
-            </div>
+            </div>}
 
             <div className="rounded-md border p-3">
               <p className="text-center text-sm font-semibold">Offense</p>
@@ -1426,6 +1433,10 @@ export function CompareView({
             );
           })}
         </div>
+        {hasCommitteeView && teamA && showMetricsSwitch && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <MetricsViewSwitch view={metricsView} onChange={setMetricsView} />
+          {showCommittee && <CommitteeSourceNote team={teamA} />}
+        </div>}
       </div>
       <TabsContent value="side-by-side" forceMount hidden={view !== "side-by-side"} className="min-w-0 space-y-5 data-[state=inactive]:hidden">
         {bracketGameId && season ? (
@@ -1525,8 +1536,9 @@ export function CompareView({
         )}
 
       </TabsContent>
-      <TabsContent value="direct" className="min-w-0">
+      <TabsContent value="direct" className="min-w-0 space-y-3">
         {teamA && teamB && <DirectCompareRadar teams={teams} teamA={teamA} teamB={teamB} />}
+        {showCommittee && teamA && teamB && <CommitteeComparison teamA={teamA} teamB={teamB} />}
       </TabsContent>
       <TabsContent value="lineups" forceMount hidden={view !== "lineups"} className="min-w-0 data-[state=inactive]:hidden">
         {teamA && teamB && (

@@ -8,6 +8,8 @@ import { PencilIcon } from "lucide-react";
 import { TeamNameWithLogo } from "@/components/teams/team-name-with-logo";
 import { TeamNotes } from "@/components/teams/team-notes";
 import { RatingGauges } from "@/components/teams/rating-gauges";
+import { CommitteeMetrics } from "@/components/teams/committee-metrics";
+import { CommitteeSourceNote, MetricsViewSwitch, useMetricsView } from "@/components/teams/metrics-view-switch";
 import { TeamTravelPanel } from "@/components/teams/team-travel-panel";
 import { ScoutingTabs } from "@/components/teams/scouting-tabs";
 import type { TeamScouting } from "@/lib/scouting/team-scouting";
@@ -93,6 +95,9 @@ export function TeamSheetEditor({
   const [commentSlot, setCommentSlot] = useState<HTMLDivElement | null>(null);
   const displayTeam = teamForSeason(team, season);
   const archivedRatings = usesImportedRatings(season);
+  const [metricsView, setMetricsView] = useMetricsView();
+  const hasCommitteeView = season === currentBasketballSeason() && allTeams.some(candidate => candidate.committee);
+  const showCommittee = hasCommitteeView && metricsView === "committee";
   const snapshot = team.cbbdStats?.season === season ? team.cbbdStats : undefined;
 
   const [editing, setEditing] = useState(false);
@@ -297,10 +302,10 @@ export function TeamSheetEditor({
             </p>
           )}
           {displayTeam.ncaaSheet && <p className="text-sm text-muted-foreground">
-            {ncaaReportLabel(displayTeam.ncaaSheet.asOf, displayTeam.ncaaSheet.gamesThrough)} · NET, WAB and quadrant records
+            {ncaaReportLabel(displayTeam.ncaaSheet.asOf, displayTeam.ncaaSheet.gamesThrough)} · {showCommittee ? "WAB value and quadrant records" : "NET, WAB and quadrant records"}
           </p>}
           {displayTeam.torvik && <p className="text-sm text-muted-foreground">
-            {torvikReportLabel(displayTeam.torvik.asOf)} · T-Rank, ADJOE, ADJDE and adjusted margin (ADJOE − ADJDE)
+            {torvikReportLabel(displayTeam.torvik.asOf)} · {showCommittee ? "" : "T-Rank, "}ADJOE, ADJDE and adjusted margin (ADJOE − ADJDE)
           </p>}
           <div className="flex flex-wrap gap-2">
             {parsedTags.map((tag) => (
@@ -425,7 +430,12 @@ export function TeamSheetEditor({
         season={season} activeSeason={season === currentBasketballSeason()}>
         <RatingGauges team={displayTeam} teams={allTeams} season={season} />
       <div className="space-y-3">
+        {hasCommitteeView && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <MetricsViewSwitch view={metricsView} onChange={setMetricsView} />
+          {showCommittee && <CommitteeSourceNote team={displayTeam} />}
+        </div>}
         <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-12">
+          {showCommittee ? <CommitteeMetrics team={displayTeam} className="col-span-2 lg:col-span-8" /> : <>
           <div className="col-span-2 rounded-md border p-3 sm:col-span-1 lg:col-span-5">
             <p className="text-center text-sm font-semibold">Predictive</p>
             <div className={`mt-2 grid gap-2 ${archivedRatings ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3"}`}>
@@ -479,6 +489,7 @@ export function TeamSheetEditor({
             </div>
           </div>
 
+          </>}
           <div className="rounded-md border p-3 lg:col-span-2">
             <p className="text-center text-sm font-semibold">Offense</p>
             <div className="mt-2 space-y-1 text-center">

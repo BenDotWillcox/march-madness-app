@@ -33,6 +33,14 @@ test("an archived matchup retains its saved record and shooting numbers", () => 
   assert.deepEqual(teamForSeason(sheet, 2027).record, sheet.record);
 });
 
+test("the committee overlay belongs only to its report season and leaves the original sheet editable", () => {
+  const stored = { ...sheet, committee: { net: 13, kenpom: 5 }, committeeSource: { season: 2027 } };
+  assert.deepEqual(teamForSeason(stored, 2027).committee, stored.committee);
+  assert.equal(teamForSeason(stored, 2027).predictiveMetrics.kenpomAdjEm, 1);
+  assert.deepEqual(teamForSeason(stored, 2026), sheet);
+  assert.equal(teamForSeason(stored, 2028).committeeSource, undefined);
+});
+
 test("a season's official NET, WAB rank, signed WAB and quadrants overlay only that season", () => {
   const ncaaSheet = {
     season: 2027, asOf: "2026-12-07", netRank: 9, wabRank: 25, wab: -0.12,
