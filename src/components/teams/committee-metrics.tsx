@@ -93,7 +93,7 @@ export function CommitteeMetrics({ team, opponent, className, compact = false, p
         ))}
       </div>
       {part !== "core" && <details className={styles.averages}>
-        <summary>Workbook averages</summary>
+        <summary>{team.committeeSource?.fromConference ? "Rank averages" : "Workbook averages"}</summary>
         <dl className={styles.readings}>
           {averageMetrics.map(metric => <div key={metric.label}>
             <dt title={metric.description}>{metric.label}</dt>
@@ -142,7 +142,7 @@ export function CommitteeComparison({ teamA, teamB }: { teamA: Team; teamB: Team
             <button type="button" aria-expanded={averagesOpen} onClick={() => setAveragesOpen(open => !open)}
               className="inline-flex cursor-pointer items-center gap-1 rounded-sm py-2 text-xs font-medium text-muted-foreground">
               <ChevronRight aria-hidden="true" className={cn("size-3.5", averagesOpen && "rotate-90")} />
-              Workbook averages
+              {teamA.committeeSource?.fromConference || teamB.committeeSource?.fromConference ? "Rank averages" : "Workbook averages"}
             </button>
           </th></tr>
           {averagesOpen && averageMetrics.map(metric => comparisonRow(

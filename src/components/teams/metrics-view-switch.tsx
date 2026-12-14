@@ -58,22 +58,38 @@ export function MetricsViewSwitch({ view, onChange }: { view: MetricsView; onCha
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-export function CommitteeSourceNote({ team, info = team?.committeeSource }: { team?: Team | null; info?: CommitteeSourceInfo }) {
+export function CommitteeSourceNote({ team, opponent, info = team?.committeeSource, directory = false }: {
+  team?: Team | null; opponent?: Team | null; info?: CommitteeSourceInfo; directory?: boolean;
+}) {
   if (!info) return <p className="text-xs text-muted-foreground">No committee workbook is available for this season.</p>;
   const date = info.ncaaGamesThrough ?? info.ncaaAsOf;
   const netDate = date ? dateFormat.format(new Date(date)) : undefined;
+  const through = info.gamesThrough && dateFormat.format(new Date(info.gamesThrough));
+  const checked = dateFormat.format(new Date(info.checkedAt));
+  const combinedCount = info.matched - info.conferenceCount;
+  const conferenceTeams = [team, opponent].filter(t => t?.committeeSource?.fromConference).map(t => t?.name);
+  const showCombined = !team || !info.fromConference || (opponent && !opponent.committeeSource?.fromConference);
   return (
     <details className="text-xs leading-relaxed text-muted-foreground">
       <summary className="w-fit cursor-pointer">
-        {info.source === "seed" ? "Saved workbook" : "Workbook checked"} {dateFormat.format(new Date(info.checkedAt))}
-        {info.firstSeenAt.slice(0, 10) !== info.checkedAt.slice(0, 10) && ` · Values first seen ${dateFormat.format(new Date(info.firstSeenAt))}`}
-        {info.netDifferences > 0 && ` · ${info.netDifferences} NET differences`}
+        {info.checkOverdue && <strong className="text-amber-900">Refresh overdue · Last checked {checked} · </strong>}
+        {showCombined && (through ? `Combined Analytics · Games through ${through}`
+          : `${info.source === "seed" ? "Saved workbook" : "Workbook checked"} ${checked}`)}
+        {!team && info.conferenceCount > 0 && ` (${combinedCount} teams) · ${directory ? "† " : ""}${info.conferenceCount} teams from undated conference tabs`}
+        {conferenceTeams.length > 0 && `${showCombined ? " · " : ""}${conferenceTeams.join(" and ")} · Undated conference rankings`}
+        {showCombined && info.netDifferences > 0 && ` · ${info.netDifferences} NET differences`}
       </summary>
       <p className="mt-1">
         <a className="underline underline-offset-2" href={info.sourceUrl} target="_blank" rel="noreferrer">Combined Analytics</a>
-        {" · "}{info.matched} of {info.rosterSize} teams. First observed {dateFormat.format(new Date(info.firstSeenAt))}. The workbook does not list a rankings date.
-        {info.netCompared > 0 && ` NET matches the NCAA report for ${info.netCompared - info.netDifferences} of ${info.netCompared} teams${netDate ? ` (${info.ncaaGamesThrough ? "games through " : ""}${netDate})` : ""}.`}
+        {" covers "}{combinedCount} of {info.rosterSize} teams{through && ` through ${through}`}.
+        {" "}Workbook {info.source === "seed" ? "saved" : "checked"} {checked}.
+        {info.firstSeenAt.slice(0, 10) !== info.checkedAt.slice(0, 10) && ` Workbook values first seen ${dateFormat.format(new Date(info.firstSeenAt))}.`}
+        {info.netCompared > 0 && ` NET matches the NCAA report for ${info.netCompared - info.netDifferences} of ${info.netCompared} compared teams${netDate ? ` (${info.ncaaGamesThrough ? "games through " : ""}${netDate})` : ""}.`}
       </p>
+      {info.conferenceCount > 0 && <p className="mt-1">
+        {directory && "† "}For the other {info.conferenceCount} teams, KenPom, BPI, SOR and KPI come from undated conference tabs and may be older.
+        {" "}The app uses NCAA ranks for NET and WAB, takes T-Rank directly from Torvik and recalculates the averages.
+      </p>}
     </details>
   );
 }

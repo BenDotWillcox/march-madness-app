@@ -13,11 +13,17 @@ export type CommitteeEntry = {
 
 export type CommitteeTeam = { id: string; name: string };
 
-export type CommitteeSnapshot = {
+export type CommitteeWorkbook = {
   byTeamId: Record<string, CommitteeEntry>;
+  /** Only Combined Analytics has a games-through date. */
+  gamesThrough?: string;
+  conferenceIds: string[];
+};
+
+export type CommitteeSnapshot = CommitteeWorkbook & {
   season: number;
   sourceUrl: string;
-  /** Time this data passed validation. The workbook does not supply a publication date. */
+  /** Time this export passed validation, independent of the date in A1. */
   checkedAt: string;
   /** First time the app observed this exact set of validated values. */
   firstSeenAt: string;

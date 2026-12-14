@@ -143,6 +143,10 @@ export type CommitteeSourceInfo = {
   season: number;
   sourceUrl: string;
   source: "live" | "seed";
+  gamesThrough?: string;
+  conferenceCount: number;
+  fromConference: boolean;
+  checkOverdue: boolean;
   checkedAt: string;
   firstSeenAt: string;
   matched: number;

@@ -1,8 +1,8 @@
-import XLSX from "xlsx";
+import * as XLSX from "xlsx";
 
 // Map NCAA export labels to existing app IDs. Schools with the same name after
 // punctuation and case normalization match directly against the active roster.
-const ncaaAliases = {
+export const ncaaAliases = {
   "A&M-Corpus Christi": "texas-am-corpus-christi",
   "Alcorn": "alcorn-st",
   "App State": "appalachian-st",

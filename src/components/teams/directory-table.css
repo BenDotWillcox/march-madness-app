@@ -200,6 +200,9 @@
   font-size: .9rem;
   font-weight: 650;
 }
+.directory-table tbody [data-team-column]:has(sup) {
+  padding-inline-end: 1rem;
+}
 .directory-table .directory-labels [data-team-column] {
   padding-inline-start: 1rem;
 }
@@ -247,7 +250,8 @@
 
 @media print {
   .directory-panel, .directory-scroll { overflow: visible; max-height: none; }
-  .directory-table thead, .directory-table [data-team-column] { position: static; }
+  .directory-table thead { position: static; }
+  .directory-table [data-team-column] { position: relative; }
 }
 
 .directory-metric-group { display: none; }

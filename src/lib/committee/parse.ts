@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
-import Papa from "papaparse";
-import type { CommitteeEntry, CommitteeTeam } from "./types";
+import * as XLSX from "xlsx";
+import { ncaaAliases } from "../../../scripts/lib/ncaa-team-sheet.mjs";
+import type { Team } from "../schema/team";
+import type { CommitteeEntry, CommitteeTeam, CommitteeWorkbook } from "./types";
 
 export function assertCommitteeSeason(disposition: string | null, season: number) {
   const header = disposition ?? "";
@@ -14,37 +16,20 @@ export function assertCommitteeSeason(disposition: string | null, season: number
 
 // These are source-specific names; Miami and Miami University are distinct teams.
 const aliases: Record<string, string> = {
-  "App State": "appalachian-st",
-  "Boston U": "boston-university",
   "Cal Baptist": "california-baptist",
   "Charleston": "college-of-charleston",
   "Connecticut": "uconn",
-  "CSUN": "cal-st-northridge",
-  "ETSU": "east-tennessee-st",
   "Grambling State": "grambling",
-  "Kansas City": "umkc",
-  "Little Rock": "arkansas-little-rock",
   "Loyola (MD)": "loyola-maryland",
-  "LSU- New Orleans": "new-orleans",
-  "McNeese": "mcneese-st",
   "Miami": "miami-fl",
   "Miami University": "miami-oh",
-  "Nicholls": "nicholls-st",
   "Prairie View A&M": "prairie-view",
   "Saint Mary's": "saint-marys-ca",
-  "Sam Houston": "sam-houston-st",
   "SEMO": "southeast-missouri-st",
-  "SIUE": "siu-edwardsville",
   "South Florida": "south-fla",
-  "Southern Miss": "southern-mississippi",
   "St. John's": "st-johns-ny",
   "St. Thomas": "st-thomas-mn",
-  "UAlbany": "albany",
-  "UIC": "illinois-chicago",
   "UNC Ashevillle": "unc-asheville",
-  "USC Upstate": "usc-upst",
-  "UT Martin": "tennessee-martin",
-  "UTRGV": "texas-rio-grande-valley",
 };
 
 function normalize(name: string) {
@@ -63,7 +48,7 @@ function teamIndex(teams: readonly CommitteeTeam[]) {
     byName.set(key, id);
   }
   for (const team of teams) add(team.name, team.id);
-  for (const [name, id] of Object.entries(aliases)) {
+  for (const [name, id] of Object.entries({ ...ncaaAliases, ...aliases })) {
     if (ids.has(id)) add(name, id);
   }
   return byName;
@@ -78,12 +63,22 @@ export function committeeFingerprint(byTeamId: Record<string, CommitteeEntry>) {
   return createHash("sha256").update(JSON.stringify(rows)).digest("hex");
 }
 
-export function parseCommitteeCsv(csv: string, teams: readonly CommitteeTeam[]): Record<string, CommitteeEntry> {
-  const { data, errors } = Papa.parse<string[]>(csv, { skipEmptyLines: "greedy" });
-  if (errors.length) throw new Error("Malformed committee CSV.");
-  const [headers, ...rows] = data;
-  if (!headers || rows.length !== teams.length) throw new Error("Incomplete committee team coverage.");
-  const names = teamIndex(teams);
+function gamesThrough(label: string, season: number) {
+  // The season is named for the tournament year, so Dec and Jan span two years.
+  const match = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/.exec(label);
+  if (!match) throw new Error("Invalid Combined Analytics date in A1.");
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  const year = month >= 7 ? season - 1 : season;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day ||
+      (match[3] && ![String(year), String(year).slice(-2)].includes(match[3]))) {
+    throw new Error("Invalid or out-of-season Combined Analytics date in A1.");
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+function columnsFor(headers: string[]) {
   const normalizedHeaders = headers.map(value => value.trim().toLowerCase());
   function column(name: string) {
     const key = name.toLowerCase();
@@ -91,34 +86,97 @@ export function parseCommitteeCsv(csv: string, teams: readonly CommitteeTeam[]):
     if (index < 0 || index !== normalizedHeaders.lastIndexOf(key)) throw new Error(`Invalid committee column: ${name}.`);
     return index;
   }
-  const teamColumn = column("Team");
-  const columns = {
+  return {
+    team: column("Team"),
     net: column("NET"), kpi: column("KPI"), bpi: column("BPI"), sor: column("SOR"),
     kenpom: column("KenPom"), torvik: column("Torvik"), wab: column("WAB"), average: column("Average"),
     resumeAverage: column("Resume Metric Average"), qualityAverage: column("Quality Metric Average"),
   };
-  const byTeamId: Record<string, CommitteeEntry> = {};
+}
+
+export function parseCommitteeWorkbook(data: ArrayBuffer, teams: readonly CommitteeTeam[], season: number): CommitteeWorkbook {
+  const workbook = XLSX.read(data, { type: "array", sheetRows: 800, cellHTML: false });
+  const combined = "Combined Analytics";
+  const names = teamIndex(teams);
+  const result: CommitteeWorkbook = { byTeamId: {}, conferenceIds: [] };
+  const { byTeamId, conferenceIds } = result;
   const netRanks = new Set<number>();
-  for (const row of rows) {
-    const name = row[teamColumn] ?? "";
-    const id = names.get(normalize(name));
-    if (!id || Object.hasOwn(byTeamId, id)) throw new Error(`Unknown or duplicate committee team: ${name}.`);
-    function read(key: keyof CommitteeEntry, rank: boolean) {
-      const raw = row[columns[key]]?.trim() ?? "";
-      const value = Number(raw);
-      if (!/^\d+(?:\.\d+)?$/.test(raw) || value < 1 || value > teams.length || (rank && !Number.isInteger(value))) {
-        throw new Error(`Invalid committee ${key} for ${name}.`);
-      }
-      return value;
-    }
-    const net = read("net", true);
-    if (netRanks.has(net)) throw new Error(`Repeated committee NET rank ${net}.`);
-    netRanks.add(net);
-    byTeamId[id] = {
-      net, kpi: read("kpi", true), bpi: read("bpi", true), sor: read("sor", true),
-      kenpom: read("kenpom", true), torvik: read("torvik", true), wab: read("wab", true),
-      average: read("average", false), resumeAverage: read("resumeAverage", false), qualityAverage: read("qualityAverage", false),
-    };
+
+  function rowsOf(sheet: string) {
+    return XLSX.utils.sheet_to_json<string[]>(workbook.Sheets[sheet], {
+      header: 1, raw: false, blankrows: false, defval: "",
+    });
   }
-  return byTeamId;
+
+  function addRows(headers: string[], rows: string[][], conference: boolean) {
+    const columns = columnsFor(headers);
+    for (const row of rows) {
+      const name = row[columns.team]?.trim() ?? "";
+      if (conference && /^averages?$/i.test(name)) continue;
+      const id = names.get(normalize(name));
+      // Conference tabs also list the teams already covered by Combined.
+      if (conference && id && byTeamId[id]?.net != null) continue;
+      if (!id || Object.hasOwn(byTeamId, id)) throw new Error(`Unknown or duplicate committee team: ${name}.`);
+      function read(key: keyof CommitteeEntry, rank = true) {
+        const raw = row[columns[key]]?.trim() ?? "";
+        const value = Number(raw);
+        if (!/^\d+(?:\.\d+)?$/.test(raw) || value < 1 || value > teams.length || (rank && !Number.isInteger(value))) {
+          throw new Error(`Invalid committee ${key} for ${name}.`);
+        }
+        return value;
+      }
+      const ranks = { kpi: read("kpi"), bpi: read("bpi"), sor: read("sor"), kenpom: read("kenpom") };
+      if (conference) {
+        // Some conference tabs contain broken lookups and old, static NET/WAB
+        // and Torvik ranks. Resolve those from the season feeds after caching.
+        conferenceIds.push(id);
+        byTeamId[id] = { ...ranks, net: null, wab: null, torvik: null, average: null, resumeAverage: null, qualityAverage: null };
+        continue;
+      }
+      const net = read("net");
+      if (netRanks.has(net)) throw new Error(`Repeated committee NET rank ${net}.`);
+      netRanks.add(net);
+      byTeamId[id] = {
+        ...ranks, net, torvik: read("torvik"), wab: read("wab"),
+        average: read("average", false), resumeAverage: read("resumeAverage", false), qualityAverage: read("qualityAverage", false),
+      };
+    }
+  }
+
+  if (!workbook.Sheets[combined]) throw new Error("Missing Combined Analytics tab.");
+  const main = rowsOf(combined);
+  if (!main[0]?.some(h => h.trim().toLowerCase() === "team")) {
+    result.gamesThrough = gamesThrough(main.shift()?.[0] ?? "", season);
+  }
+  if (main.length < 2) throw new Error("Empty Combined Analytics tab.");
+  addRows(main[0], main.slice(1), false);
+  if (netRanks.size < teams.length && result.gamesThrough) {
+    for (const sheet of workbook.SheetNames) {
+      if (sheet === combined) continue;
+      const [headers, ...rows] = rowsOf(sheet);
+      // Skip NCAA-only sheets (currently Sheet71) and conference summaries.
+      const fields = headers?.map(h => h.trim().toLowerCase());
+      if (!fields?.includes("team") || !fields.includes("kenpom")) continue;
+      addRows(headers, rows, true);
+    }
+  }
+  if (Object.keys(byTeamId).length !== teams.length) throw new Error("Incomplete committee team coverage.");
+  return result;
+}
+
+function mean(...values: (number | null)[]) {
+  if (values.includes(null)) return null;
+  return Number((values.reduce<number>((sum, n) => sum + (n ?? 0), 0) / values.length).toFixed(2));
+}
+
+export function withSeasonRanks(row: CommitteeEntry, team: Pick<Team, "ncaaSheet" | "torvik">, season: number): CommitteeEntry {
+  const ncaa = team.ncaaSheet?.season === season ? team.ncaaSheet : undefined;
+  const torvik = team.torvik?.season === season ? team.torvik.rank : null;
+  const wab = ncaa?.wabRank ?? null;
+  const resume = [row.kpi, row.sor, wab];
+  const quality = [row.bpi, row.kenpom, torvik];
+  return {
+    ...row, net: ncaa?.netRank ?? null, wab, torvik,
+    average: mean(...resume, ...quality), resumeAverage: mean(...resume), qualityAverage: mean(...quality),
+  };
 }
