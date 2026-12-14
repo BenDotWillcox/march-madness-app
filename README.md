@@ -63,7 +63,9 @@ For a new database, apply the [Supabase migrations](supabase/migrations/) to the
 
 ## Directory rankings and efficiencies
 
-The 2026–27 **Committee** view takes NET, KPI, BPI, SOR, KenPom, Torvik and WAB ranks and averages from [Combined Analytics](https://docs.google.com/spreadsheets/d/1rCm8MKYKK-mti-829HBq-iDWZW9lWzWNl_EDS34l1qE/edit?gid=433885341#gid=433885341). A1 gives the games-through date for those teams. The importer also accepts the older full table with headers in row 1. Choose **Classic** on the directory or a team sheet to switch back. The app remembers the selection in that browser.
+The directory, team sheets and comparisons open in **Classic** by default. Returning browsers start in Classic once after this change. Choose **Committee** to see the workbook rankings. The app remembers new selections in that browser.
+
+The 2026–27 **Committee** view takes NET, KPI, BPI, SOR, KenPom, Torvik and WAB ranks and averages from [Combined Analytics](https://docs.google.com/spreadsheets/d/1rCm8MKYKK-mti-829HBq-iDWZW9lWzWNl_EDS34l1qE/edit?gid=433885341#gid=433885341). A1 gives the games-through date for those teams. The importer also accepts the older full table with headers in row 1.
 
 When the dated table only covers some teams, † marks teams whose KPI, BPI, SOR and KenPom come from undated conference tabs. The app fills their NET and WAB ranks from the NCAA feed and T-Rank from Torvik on each read. The workbook’s NCAA-only tab (currently Sheet71) lacks the four other rankings. For these teams the app calculates the overall average from the six ranks other than NET, résumé from KPI, SOR and WAB, and quality from BPI, KenPom and Torvik. Missing inputs leave the corresponding average blank. The app always adds Torvik ADJOE and ADJDE, the signed NCAA WAB value and NCAA quadrant records.
 

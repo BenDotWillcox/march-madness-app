@@ -5,14 +5,17 @@ import { cn } from "@/lib/utils";
 import type { CommitteeSourceInfo, Team } from "@/lib/schema/team";
 
 type MetricsView = "committee" | "classic";
-const preferenceKey = "march-madness:metrics-view";
-let temporaryView: MetricsView = "committee";
+// Start existing browsers on Classic once, then remember any new choice.
+const preferenceKey = "march-madness:metrics-view:v2";
+const defaultView: MetricsView = "classic";
+let temporaryView: MetricsView = defaultView;
 let storageAvailable = true;
 
 function readView(): MetricsView {
   if (!storageAvailable) return temporaryView;
   try {
-    return window.localStorage.getItem(preferenceKey) === "classic" ? "classic" : "committee";
+    const saved = window.localStorage.getItem(preferenceKey);
+    return saved === "committee" || saved === "classic" ? saved : defaultView;
   } catch {
     return temporaryView;
   }
@@ -38,14 +41,14 @@ function subscribe(listener: () => void) {
 }
 
 export function useMetricsView() {
-  const view = useSyncExternalStore(subscribe, readView, (): MetricsView => "committee");
+  const view = useSyncExternalStore(subscribe, readView, () => defaultView);
   return [view, saveView] as const;
 }
 
 export function MetricsViewSwitch({ view, onChange }: { view: MetricsView; onChange: (view: MetricsView) => void }) {
   return (
     <div role="group" aria-label="Metrics view" className="inline-flex w-fit items-center rounded-lg border bg-muted p-0.5">
-      {(["committee", "classic"] as const).map(option => (
+      {(["classic", "committee"] as const).map(option => (
         <button key={option} type="button" aria-pressed={view === option} onClick={() => onChange(option)}
           className={cn("cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2",
             view === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
