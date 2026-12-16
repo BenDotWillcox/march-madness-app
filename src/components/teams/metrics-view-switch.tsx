@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 import type { CommitteeSourceInfo, Team } from "@/lib/schema/team";
 
 type MetricsView = "committee" | "classic";
-// Start existing browsers on Classic once, then remember any new choice.
+// Keep explicit browser choices when the default changes.
 const preferenceKey = "march-madness:metrics-view:v2";
-const defaultView: MetricsView = "classic";
+const defaultView: MetricsView = "committee";
 let temporaryView: MetricsView = defaultView;
 let storageAvailable = true;
 
@@ -48,7 +48,7 @@ export function useMetricsView() {
 export function MetricsViewSwitch({ view, onChange }: { view: MetricsView; onChange: (view: MetricsView) => void }) {
   return (
     <div role="group" aria-label="Metrics view" className="inline-flex w-fit items-center rounded-lg border bg-muted p-0.5">
-      {(["classic", "committee"] as const).map(option => (
+      {(["committee", "classic"] as const).map(option => (
         <button key={option} type="button" aria-pressed={view === option} onClick={() => onChange(option)}
           className={cn("cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2",
             view === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>

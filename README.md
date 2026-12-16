@@ -63,7 +63,7 @@ For a new database, apply the [Supabase migrations](supabase/migrations/) to the
 
 ## Directory rankings and efficiencies
 
-The directory, team sheets and comparisons open in **Classic** by default. Choose **Committee** to see Torvik’s team sheet rankings. The app remembers the selection in that browser.
+The directory, team sheets and comparisons open in **Committee** by default. Choose **Classic** to see the CBBD rankings. The app remembers the selection in that browser.
 
 The 2026–27 **Committee** view reads [Bart Torvik’s team sheets](https://barttorvik.com/teamsheets.json). The first list contains the team name, NET, KPI, SOR, résumé average, BPI, KenPom, T-Rank, quality average and WAB rank. The second object repeats those rows by team name. The importer checks every active team ID, rank range, unique NET rank and both averages. The overall average uses the six ranks other than NET.
 
