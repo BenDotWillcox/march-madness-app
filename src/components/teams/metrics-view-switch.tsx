@@ -61,38 +61,29 @@ export function MetricsViewSwitch({ view, onChange }: { view: MetricsView; onCha
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-export function CommitteeSourceNote({ team, opponent, info = team?.committeeSource, directory = false }: {
-  team?: Team | null; opponent?: Team | null; info?: CommitteeSourceInfo; directory?: boolean;
-}) {
-  if (!info) return <p className="text-xs text-muted-foreground">No committee workbook is available for this season.</p>;
+export function CommitteeSourceNote({ team, info = team?.committeeSource }: { team?: Team | null; info?: CommitteeSourceInfo }) {
+  if (!info) return <p className="text-xs text-muted-foreground">Committee rankings are unavailable for this season.</p>;
   const date = info.ncaaGamesThrough ?? info.ncaaAsOf;
-  const netDate = date ? dateFormat.format(new Date(date)) : undefined;
-  const through = info.gamesThrough && dateFormat.format(new Date(info.gamesThrough));
+  const ncaaDate = date ? dateFormat.format(new Date(date)) : undefined;
+  const published = dateFormat.format(new Date(info.modifiedAt));
   const checked = dateFormat.format(new Date(info.checkedAt));
-  const combinedCount = info.matched - info.conferenceCount;
-  const conferenceTeams = [team, opponent].filter(t => t?.committeeSource?.fromConference).map(t => t?.name);
-  const showCombined = !team || !info.fromConference || (opponent && !opponent.committeeSource?.fromConference);
   return (
     <details className="text-xs leading-relaxed text-muted-foreground">
       <summary className="w-fit cursor-pointer">
         {info.checkOverdue && <strong className="text-amber-900">Refresh overdue · Last checked {checked} · </strong>}
-        {showCombined && (through ? `Combined Analytics · Games through ${through}`
-          : `${info.source === "seed" ? "Saved workbook" : "Workbook checked"} ${checked}`)}
-        {!team && info.conferenceCount > 0 && ` (${combinedCount} teams) · ${directory ? "† " : ""}${info.conferenceCount} teams from undated conference tabs`}
-        {conferenceTeams.length > 0 && `${showCombined ? " · " : ""}${conferenceTeams.join(" and ")} · Undated conference rankings`}
-        {showCombined && info.netDifferences > 0 && ` · ${info.netDifferences} NET differences`}
+        {info.source === "seed" ? "Saved Torvik team sheets" : "Torvik team sheets"} · {published}
+        {ncaaDate ? ` · NCAA ${info.ncaaGamesThrough ? "games through" : "report"} ${ncaaDate}` : " · Awaiting NCAA report"}
       </summary>
       <p className="mt-1">
-        <a className="underline underline-offset-2" href={info.sourceUrl} target="_blank" rel="noreferrer">Combined Analytics</a>
-        {" covers "}{combinedCount} of {info.rosterSize} teams{through && ` through ${through}`}.
-        {" "}Workbook {info.source === "seed" ? "saved" : "checked"} {checked}.
-        {info.firstSeenAt.slice(0, 10) !== info.checkedAt.slice(0, 10) && ` Workbook values first seen ${dateFormat.format(new Date(info.firstSeenAt))}.`}
-        {info.netCompared > 0 && ` NET matches the NCAA report for ${info.netCompared - info.netDifferences} of ${info.netCompared} compared teams${netDate ? ` (${info.ncaaGamesThrough ? "games through " : ""}${netDate})` : ""}.`}
+        <a className="underline underline-offset-2" href={info.sourceUrl} target="_blank" rel="noreferrer">Bart Torvik’s team sheets</a>
+        {" "}cover all {info.rosterSize} teams. {info.source === "seed" ? "Using a saved copy from" : "Last checked"} {checked}.
+        {" "}Torvik’s season file supplies AdjOE and AdjDE.
       </p>
-      {info.conferenceCount > 0 && <p className="mt-1">
-        {directory && "† "}For the other {info.conferenceCount} teams, KenPom, BPI, SOR and KPI come from undated conference tabs and may be older.
-        {" "}The app uses NCAA ranks for NET and WAB, takes T-Rank directly from Torvik and recalculates the averages.
-      </p>}
+      <p className="mt-1">
+        The <a className="underline underline-offset-2" href="https://www.ncaa.com/rankings/basketball-men/d1/ncaa-mens-basketball-wab-ranking" target="_blank" rel="noreferrer">NCAA</a>
+        {" "}supplies signed WAB and quad records.
+        {info.ncaaDifferences > 0 && ` The reports differ for ${info.ncaaDifferences} ${info.ncaaDifferences === 1 ? "team" : "teams"}. NET and WAB rank follow the NCAA report so they stay aligned with the records and WAB values.`}
+      </p>
     </details>
   );
 }

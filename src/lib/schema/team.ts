@@ -143,21 +143,16 @@ export type CommitteeSourceInfo = {
   season: number;
   sourceUrl: string;
   source: "live" | "seed";
-  gamesThrough?: string;
-  conferenceCount: number;
-  fromConference: boolean;
+  modifiedAt: string;
   checkOverdue: boolean;
   checkedAt: string;
-  firstSeenAt: string;
-  matched: number;
   rosterSize: number;
-  netCompared: number;
-  netDifferences: number;
+  ncaaDifferences: number;
   ncaaAsOf?: string;
   ncaaGamesThrough?: string;
 };
 
-// Workbook metrics are a read-only overlay on the season's team sheet.
+// Committee metrics are a read-only overlay on the season's team sheet.
 export type Team = z.infer<typeof teamSchema> & {
   committee?: CommitteeEntry;
   committeeSource?: CommitteeSourceInfo;

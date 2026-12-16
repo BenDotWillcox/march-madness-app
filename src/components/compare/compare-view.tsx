@@ -1441,7 +1441,7 @@ export function CompareView({
         </div>
         {hasCommitteeView && teamA && showMetricsSwitch && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <MetricsViewSwitch view={metricsView} onChange={setMetricsView} />
-          {showCommittee && <CommitteeSourceNote team={teamA} opponent={teamB} />}
+          {showCommittee && <CommitteeSourceNote team={teamA} />}
         </div>}
       </div>
       <TabsContent value="side-by-side" forceMount hidden={view !== "side-by-side"} className="min-w-0 space-y-5 data-[state=inactive]:hidden">

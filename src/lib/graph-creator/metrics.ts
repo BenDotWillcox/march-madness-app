@@ -55,21 +55,21 @@ function metricGroup(
 }
 
 const committeeFields = [
-  ["net", "Workbook NET rank", "rank"],
-  ["kpi", "Workbook KPI rank", "rank"],
-  ["bpi", "Workbook BPI rank", "rank"],
-  ["sor", "Workbook SOR rank", "rank"],
-  ["kenpom", "Workbook KenPom rank", "rank"],
-  ["torvik", "Workbook Torvik rank", "rank"],
-  ["wab", "Workbook WAB rank", "rank"],
-  ["average", "Workbook overall average", "avg rank"],
-  ["resumeAverage", "Workbook résumé average", "avg rank"],
-  ["qualityAverage", "Workbook quality average", "avg rank"],
+  ["net", "Committee NET rank", "rank"],
+  ["kpi", "Committee KPI rank", "rank"],
+  ["bpi", "Committee BPI rank", "rank"],
+  ["sor", "Committee SOR rank", "rank"],
+  ["kenpom", "Committee KenPom rank", "rank"],
+  ["torvik", "Committee Torvik rank", "rank"],
+  ["wab", "Committee WAB rank", "rank"],
+  ["average", "Committee overall average", "avg rank"],
+  ["resumeAverage", "Committee résumé average", "avg rank"],
+  ["qualityAverage", "Committee quality average", "avg rank"],
 ] as const satisfies ReadonlyArray<readonly [keyof CommitteeEntry, string, "rank" | "avg rank"]>;
 
 const committeeMetrics = committeeFields.map(([field, label, unit]) => ({
   key: `committee.${field}`, field, label, unit,
-  group: "Committee workbook", source: "committee" as const, lowerIsBetter: true,
+  group: "Committee rankings", source: "committee" as const, lowerIsBetter: true,
 }));
 
 const scoringNames = { inPaint: "paint", fastBreak: "fast-break", offTurnovers: "off-turnover" };

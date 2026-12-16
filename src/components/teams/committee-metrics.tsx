@@ -27,7 +27,7 @@ type Metric = {
 type Quad = "q1" | "q2" | "q3" | "q4";
 type RankKey = "net" | "kpi" | "bpi" | "sor" | "kenpom" | "torvik" | "wabRank";
 
-function workbookRank(key: RankKey): Metric {
+function committeeRank(key: RankKey): Metric {
   return {
     value: team => team.committee?.[key === "wabRank" ? "wab" : key],
     format: formatRank,
@@ -36,8 +36,8 @@ function workbookRank(key: RankKey): Metric {
 }
 
 const measures: Record<Exclude<CommitteeMetricKey, Quad>, Metric> = {
-  net: workbookRank("net"), kpi: workbookRank("kpi"), bpi: workbookRank("bpi"), sor: workbookRank("sor"),
-  kenpom: workbookRank("kenpom"), torvik: workbookRank("torvik"), wabRank: workbookRank("wabRank"),
+  net: committeeRank("net"), kpi: committeeRank("kpi"), bpi: committeeRank("bpi"), sor: committeeRank("sor"),
+  kenpom: committeeRank("kenpom"), torvik: committeeRank("torvik"), wabRank: committeeRank("wabRank"),
   wab: { description: "Wins above bubble from the NCAA team sheet", value: team => team.ncaaSheet?.wab, format: formatWab, lowerIsBetter: false },
   adjoe: {
     description: "Torvik adjusted offensive efficiency and national rank",
@@ -93,7 +93,7 @@ export function CommitteeMetrics({ team, opponent, className, compact = false, p
         ))}
       </div>
       {part !== "core" && <details className={styles.averages}>
-        <summary>{team.committeeSource?.fromConference ? "Rank averages" : "Workbook averages"}</summary>
+        <summary>Rank averages</summary>
         <dl className={styles.readings}>
           {averageMetrics.map(metric => <div key={metric.label}>
             <dt title={metric.description}>{metric.label}</dt>
@@ -142,7 +142,7 @@ export function CommitteeComparison({ teamA, teamB }: { teamA: Team; teamB: Team
             <button type="button" aria-expanded={averagesOpen} onClick={() => setAveragesOpen(open => !open)}
               className="inline-flex cursor-pointer items-center gap-1 rounded-sm py-2 text-xs font-medium text-muted-foreground">
               <ChevronRight aria-hidden="true" className={cn("size-3.5", averagesOpen && "rotate-90")} />
-              {teamA.committeeSource?.fromConference || teamB.committeeSource?.fromConference ? "Rank averages" : "Workbook averages"}
+              Rank averages
             </button>
           </th></tr>
           {averagesOpen && averageMetrics.map(metric => comparisonRow(

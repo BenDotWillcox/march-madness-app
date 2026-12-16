@@ -63,15 +63,15 @@ For a new database, apply the [Supabase migrations](supabase/migrations/) to the
 
 ## Directory rankings and efficiencies
 
-The directory, team sheets and comparisons open in **Classic** by default. Returning browsers start in Classic once after this change. Choose **Committee** to see the workbook rankings. The app remembers new selections in that browser.
+The directory, team sheets and comparisons open in **Classic** by default. Choose **Committee** to see Torvik’s team sheet rankings. The app remembers the selection in that browser.
 
-The 2026–27 **Committee** view takes NET, KPI, BPI, SOR, KenPom, Torvik and WAB ranks and averages from [Combined Analytics](https://docs.google.com/spreadsheets/d/1rCm8MKYKK-mti-829HBq-iDWZW9lWzWNl_EDS34l1qE/edit?gid=433885341#gid=433885341). A1 gives the games-through date for those teams. The importer also accepts the older full table with headers in row 1.
+The 2026–27 **Committee** view reads [Bart Torvik’s team sheets](https://barttorvik.com/teamsheets.json). The first list contains the team name, NET, KPI, SOR, résumé average, BPI, KenPom, T-Rank, quality average and WAB rank. The second object repeats those rows by team name. The importer checks every active team ID, rank range, unique NET rank and both averages. The overall average uses the six ranks other than NET.
 
-When the dated table only covers some teams, † marks teams whose KPI, BPI, SOR and KenPom come from undated conference tabs. The app fills their NET and WAB ranks from the NCAA feed and T-Rank from Torvik on each read. The workbook’s NCAA-only tab (currently Sheet71) lacks the four other rankings. For these teams the app calculates the overall average from the six ranks other than NET, résumé from KPI, SOR and WAB, and quality from BPI, KenPom and Torvik. Missing inputs leave the corresponding average blank. The app always adds Torvik ADJOE and ADJDE, the signed NCAA WAB value and NCAA quadrant records.
+The JSON includes WAB rank. The existing NCAA feeds provide signed WAB and quadrant records. If the two reports disagree, the app keeps NCAA NET and WAB rank with the corresponding records and signed WAB, then recalculates the affected averages. The separate Torvik season CSV supplies AdjOE and AdjDE. The source note distinguishes the JSON file’s Last-Modified date from the NCAA games-through date.
 
-Vercel requests the production directory daily during the 16:00 UTC hour. Visits can trigger background revalidation once the cached workbook is two hours old. One XLSX request retrieves all tabs. A new export must match the season, columns and active team IDs before replacing cached rankings. If the cache is empty and the source fails, the app uses the bundled, dated snapshot. Expand the workbook status to see the last successful check and how many Combined Analytics NET ranks agree with the NCAA report.
+Vercel requests the production directory daily during the 16:00 UTC hour. Visits can trigger background revalidation after two hours. A failed check leaves the last validated response in the cache. On a cold start the app can use the saved Torvik snapshot in `src/lib/committee/2027.json`. The directory flags a saved snapshot or a check more than 36 hours overdue.
 
-If the last successful check is more than 36 hours old, the app flags the refresh as overdue. Check the Vercel logs for workbook validation errors and compare A1, the column headers and the team names with the latest export. For a new season, update the workbook ID and tab in `src/lib/committee/snapshot.ts`, verify the team aliases against that season’s roster, and capture a validated fallback snapshot. Seasons without a configured workbook use Classic.
+Torvik’s URL always points to the current season. For a new season, update the season and saved snapshot in `src/lib/committee/snapshot.ts`, verify the team names in `src/lib/committee/parse.ts` against the CSV importer’s aliases and check the source timestamp. Seasons without a configured Committee feed use Classic.
 
 ### Classic metrics
 

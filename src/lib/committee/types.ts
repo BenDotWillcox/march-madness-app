@@ -1,31 +1,24 @@
 export type CommitteeEntry = {
-  net: number | null;
-  kpi: number | null;
-  bpi: number | null;
-  sor: number | null;
-  kenpom: number | null;
-  torvik: number | null;
-  wab: number | null;
-  average: number | null;
-  resumeAverage: number | null;
-  qualityAverage: number | null;
+  net: number;
+  kpi: number;
+  bpi: number;
+  sor: number;
+  kenpom: number;
+  torvik: number;
+  /** National rank. The signed value lives on the NCAA report. */
+  wab: number;
+  average: number;
+  resumeAverage: number;
+  qualityAverage: number;
 };
 
 export type CommitteeTeam = { id: string; name: string };
 
-export type CommitteeWorkbook = {
+export type CommitteeSnapshot = {
   byTeamId: Record<string, CommitteeEntry>;
-  /** Only Combined Analytics has a games-through date. */
-  gamesThrough?: string;
-  conferenceIds: string[];
-};
-
-export type CommitteeSnapshot = CommitteeWorkbook & {
   season: number;
   sourceUrl: string;
-  /** Time this export passed validation, independent of the date in A1. */
+  modifiedAt: string;
   checkedAt: string;
-  /** First time the app observed this exact set of validated values. */
-  firstSeenAt: string;
   source: "live" | "seed";
 };

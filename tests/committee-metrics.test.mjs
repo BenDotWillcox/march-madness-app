@@ -1,96 +1,90 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import XLSX from "xlsx";
-import { assertCommitteeSeason, committeeFingerprint, parseCommitteeWorkbook, withSeasonRanks } from "../src/lib/committee/parse.ts";
+import { readFileSync } from "node:fs";
+import { parseTorvikTeamSheets, torvikModifiedAt, withNcaaRanks } from "../src/lib/committee/parse.ts";
 
-const headers = "Team,NET,KPI,BPI,SOR,KenPom,Torvik,WAB,Average,,Resume Metric Average,Quality Metric Average";
-const florida = "Miami,1,2,1,2,1,1,1,1.33,,1.67,1";
-const ohio = "Miami University,2,1,2,2,2,2,2,1.83,,1.67,2";
-const roster = [{ id: "miami-oh", name: "Miami (OH)" }, { id: "miami-fl", name: "Miami (FL)" }];
-const source = rows => [headers, ...rows].join("\r\n");
-
-function load(combined, otherTabs = {}) {
-  const workbook = XLSX.utils.book_new();
-  for (const [name, text] of Object.entries({ "Combined Analytics": combined, ...otherTabs })) {
-    const sheet = XLSX.utils.aoa_to_sheet(text.split(/\r?\n/).map(row => row.split(",")));
-    XLSX.utils.book_append_sheet(workbook, sheet, name);
-  }
-  return parseCommitteeWorkbook(XLSX.write(workbook, { type: "array", bookType: "xlsx" }), roster, 2027);
-}
-
-test("the exported workbook itself must identify the intended season", () => {
-  assertCommitteeSeason('attachment; filename="2026-2027NCAABracketology-CombinedAnalytics.csv"', 2027);
-  assertCommitteeSeason("attachment; filename*=UTF-8''2026%E2%80%9327%20NCAA%20Bracketology.csv", 2027);
-  for (const header of [null, 'attachment; filename="data.csv"', 'attachment; filename="2027-2028 NCAA.csv"',
-    'attachment; filename="2026-20270.csv"', "attachment; filename=\"2026-2027.csv\"; filename*=UTF-8''2027-2028.csv"]) {
-    assert.throws(() => assertCommitteeSeason(header, 2027));
-  }
+const roster = [
+  { id: "uconn", name: "UConn" },
+  { id: "ole-miss", name: "Ole Miss" },
+  { id: "miami-fl", name: "Miami (FL)" },
+  { id: "miami-oh", name: "Miami (OH)" },
+  { id: "st-johns-ny", name: "St. John's (NY)" },
+  { id: "texas-am-corpus-christi", name: "Texas A&M-Corpus Christi" },
+  { id: "duke", name: "Duke" },
+];
+const names = ["Connecticut", "Mississippi", "Miami FL", "Miami OH", "St. John's", "Texas A&M Corpus Chris", "Duke"];
+// NET, KPI, SOR, résumé, BPI, KenPom, T-Rank, quality, WAB rank.
+// Keep every field in the first row distinct, with a legitimate SOR tie later.
+const rows = names.map((name, i) => {
+  const [net, kpi, sor, bpi, kenpom, torvik, wab] = [1, 2, 3, 4, 5, 6, 7].map(n => (n - 1 + i) % 7 + 1);
+  const actualSor = i === 1 ? 3 : sor;
+  return [name, net, kpi, actualSor, (kpi + actualSor + wab) / 3, bpi, kenpom, torvik, (bpi + kenpom + torvik) / 3, wab];
 });
+const parse = data => parseTorvikTeamSheets([data, Object.fromEntries(data.map(row => [row[0], row]))], roster);
 
-test("committee ranks keep source ties, distinguish the two Miamis and preserve the supplied decimal averages", () => {
-  const { byTeamId: rows, gamesThrough, conferenceIds } = load(source([florida, ohio]));
-  assert.equal(gamesThrough, undefined);
-  assert.deepEqual(conferenceIds, []);
-  assert.deepEqual(rows["miami-fl"], {
-    net: 1, kpi: 2, bpi: 1, sor: 2, kenpom: 1, torvik: 1, wab: 1, average: 1.33, resumeAverage: 1.67, qualityAverage: 1,
+test("Torvik rows map by team ID, with correct rank columns, source ties and six-rank averages", () => {
+  const result = parse([...rows].reverse());
+  assert.deepEqual(result.uconn, {
+    net: 1, kpi: 2, sor: 3, bpi: 4, kenpom: 5, torvik: 6, wab: 7,
+    resumeAverage: 4, qualityAverage: 5, average: 4.5,
   });
-  assert.equal(rows["miami-oh"].net, 2);
-  assert.equal(rows["miami-oh"].sor, rows["miami-fl"].sor);
+  assert.equal(result["ole-miss"].sor, 3);
+  assert.equal(result["miami-fl"].net, 3);
+  assert.equal(result["miami-oh"].net, 4);
+  assert.equal(result["st-johns-ny"].net, 5);
+  assert.equal(result["texas-am-corpus-christi"].net, 6);
+  assert.equal(result["ole-miss"].resumeAverage, 2.33);
+  assert.deepEqual(result, parse(rows));
 });
 
-test("reordering rows keeps the first-observation key while changing any ranking changes it", () => {
-  const fingerprint = rows => committeeFingerprint(load(source(rows)).byTeamId);
-  const baseline = fingerprint([florida, ohio]);
-  assert.equal(fingerprint([ohio, florida]), baseline);
-  assert.notEqual(fingerprint([florida, ohio.replace("1.83", "1.84")]), baseline);
-});
-
-test("partial tables, formula errors, duplicate schools and changed headers cannot replace a complete committee snapshot", () => {
-  for (const invalid of [
-    source([florida]), source([florida, florida]), source([florida, ohio.replace("Miami University", "Unknown")]),
-    source([florida, ohio.replace("2,1,2", "2,,2")]), source([florida, ohio.replace("1.83", "#DIV/0!")]),
-    source([florida, ohio.replace("2,1,2", "1,1,2")]), source([florida, ohio]).replace("KenPom", "KPI"),
-    source([florida, ohio.replace("2,1,2", "2,1.5,2")]), source([florida, ohio.replace("2,1,2", "2,3,2")]),
-  ]) assert.throws(() => load(invalid));
-});
-
-const dated = (date, rows = [florida, ohio]) => `Updated through games on ${date}\n${source(rows)}`;
-
-test("A1 identifies games through the correct season year independently of the check date", () => {
-  for (const [label, date] of [["12/13", "2026-12-13"], ["1/4", "2027-01-04"], ["03/14/27", "2027-03-14"], ["11/8/2026", "2026-11-08"]]) {
-    const snapshot = load(dated(label), { MAC: source(["Bad,0"]) });
-    assert.equal(snapshot.gamesThrough, date);
-    assert.deepEqual(snapshot.conferenceIds, []);
-    assert.equal(snapshot.byTeamId["miami-fl"].average, 1.33);
+test("malformed, truncated, ambiguous or mislabeled feeds cannot replace a validated snapshot", () => {
+  for (const input of [null, {}, [], rows, "<html>error</html>"]) {
+    assert.throws(() => parseTorvikTeamSheets(input, roster));
   }
-  for (const bad of ["2/29", "12/40", "12/13/2025", "unknown"]) assert.throws(() => load(dated(bad)), /A1/);
+  assert.throws(() => parse(rows.slice(1)), /coverage/);
+  assert.throws(() => parse([rows[0].slice(0, 9), ...rows.slice(1)]), /layout/);
+  assert.throws(() => parseTorvikTeamSheets([rows], [...roster.slice(0, -1), roster[0]]), /roster/);
+  assert.throws(() => parseTorvikTeamSheets([rows], [{ ...roster[0], name: "Duke" }, ...roster.slice(1)]), /Ambiguous/);
+  for (const [index, value] of [[0, "New team"], [0, "Ole Miss"], [1, 2], [1, 0], [2, 1.5], [3, null],
+    [4, 2], [5, "4"], [6, 8], [7, Infinity], [8, null], [8, 4], [9, -1]]) {
+    const changed = [...rows[0]];
+    changed[index] = value;
+    assert.throws(() => parse([changed, ...rows.slice(1)]));
+  }
 });
 
-test("partial dated Combined takes priority, NCAA-only sheets are skipped and conference lookups are replaced outside the cache", () => {
-  const conference = "Miami University,#N/A,1,2,2,2,1,#N/A,#N/A,,#N/A,1.67";
-  const snapshot = load(dated("12/13", [florida]), {
-    Sheet71: "Team,Conference,NET Rank,WABRk\nMiami,ACC,1,1\nMiami University,MAC,2,2",
-    ACC: source([florida.replace("1,2,1", "2,1,1"), "Averages,0"]),
-    MAC: source([conference, "Averages,#N/A"]),
-  });
-  assert.deepEqual(snapshot.conferenceIds, ["miami-oh"]);
-  assert.equal(snapshot.byTeamId["miami-fl"].kpi, 2);
-  const row = snapshot.byTeamId["miami-oh"];
-  const feeds = { ncaaSheet: { season: 2027, netRank: 2, wabRank: 2 }, torvik: { season: 2027, rank: 2 } };
-  assert.deepEqual(withSeasonRanks(row, feeds, 2027), {
-    net: 2, kpi: 1, bpi: 2, sor: 2, kenpom: 2, torvik: 2, wab: 2, average: 1.83, resumeAverage: 1.67, qualityAverage: 2,
-  });
-  assert.equal(row.net, null);
-  assert.equal(row.torvik, null);
-  assert.equal(withSeasonRanks(row, feeds, 2028).average, null);
-  assert.equal(withSeasonRanks(row, { torvik: feeds.torvik }, 2027).qualityAverage, 2);
-  assert.equal(withSeasonRanks(row, { ncaaSheet: feeds.ncaaSheet }, 2027).resumeAverage, 1.67);
+test("NCAA rank corrections track signed WAB and quads without changing Torvik's cached ranks", () => {
+  const row = parse(rows).uconn;
+  const ncaa = { season: 2027, netRank: 6, wabRank: 2, wab: -0.37 };
+  const adjusted = withNcaaRanks(row, ncaa, 2027);
+  assert.deepEqual(adjusted, { ...row, net: 6, wab: 2, average: 3.67, resumeAverage: 2.33 });
+  assert.equal(row.wab, 7);
+  assert.equal(withNcaaRanks(row, ncaa, 2026), row);
+  assert.equal(withNcaaRanks(row, undefined, 2027), row);
+  assert.equal(withNcaaRanks(row, { ...ncaa, netRank: 1, wabRank: 7 }, 2027), row);
 });
 
-test("a bad or incomplete workbook cannot replace the last validated coverage", () => {
-  const partial = dated("12/13", [florida]);
-  assert.throws(() => load(partial), /coverage/);
-  assert.throws(() => load(partial, { MAC: source([ohio, ohio]) }), /duplicate/);
-  assert.throws(() => load(partial, { MAC: source([ohio.replace("2,1,2", "2,#N/A,2")]) }), /kpi/);
-  assert.throws(() => load(dated("12/13", []), { MAC: source([ohio, florida]) }), /Empty/);
+test("Torvik Last-Modified identifies the file date across the season boundary and prevents stale rollbacks", () => {
+  const checkedAt = "2027-01-07T09:00:00.000Z";
+  const minimum = "2026-12-16T13:58:03.000Z";
+  const date = stamp => torvikModifiedAt(stamp, 2027, checkedAt, minimum);
+  assert.equal(date("Wed, 16 Dec 2026 13:58:03 GMT"), minimum);
+  assert.equal(date("Thu, 07 Jan 2027 08:00:00 GMT"), "2027-01-07T08:00:00.000Z");
+  for (const bad of [null, "", "invalid", "2026-12-15", "2027-01-08", "2027-12-09"]) assert.throws(() => date(bad));
+  assert.throws(() => torvikModifiedAt("2025-12-16", 2027, checkedAt));
+});
+
+test("the saved Torvik fallback covers all teams and preserves both average formulas", () => {
+  const seed = JSON.parse(readFileSync(new URL("../src/lib/committee/2027.json", import.meta.url), "utf8"));
+  assert.equal(torvikModifiedAt(seed.modifiedAt, 2027, seed.checkedAt), seed.modifiedAt);
+  const data = Object.values(seed.byTeamId);
+  assert.equal(data.length, 365);
+  assert.equal(new Set(data.map(r => r.net)).size, data.length);
+  for (const row of data) {
+    const resume = row.wab + row.sor + row.kpi;
+    const quality = row.kenpom + row.bpi + row.torvik;
+    assert.equal(row.resumeAverage, Number((resume / 3).toFixed(2)));
+    assert.equal(row.qualityAverage, Number((quality / 3).toFixed(2)));
+    assert.equal(row.average, Number(((quality + resume) / 6).toFixed(2)));
+  }
 });

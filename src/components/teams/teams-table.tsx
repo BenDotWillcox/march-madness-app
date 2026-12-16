@@ -316,7 +316,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
         <p className="directory-count" aria-live="polite"><strong>{filteredTeams.length}</strong>{query.trim() ? ` of ${teams.length}` : ""} teams</p>
       </div>
       {view === "committee" && sourceTeam && <div className="directory-source-note">
-        <CommitteeSourceNote info={sourceTeam.committeeSource} directory />
+        <CommitteeSourceNote info={sourceTeam.committeeSource} />
         {sortKey === "committee.average" && <span className="text-xs text-muted-foreground">Sorted by average rank</span>}
       </div>}
 
@@ -375,7 +375,7 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
               key={team.id}
               tabIndex={0}
               role="link"
-              aria-label={`Open ${team.name} team sheet${view === "committee" && team.committeeSource?.fromConference ? " (undated conference rankings)" : ""}`}
+              aria-label={`Open ${team.name} team sheet`}
               className="cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => router.push(`/teams/${team.id}`)}
               onKeyDown={(event) => {
@@ -394,9 +394,6 @@ export function TeamsTable({ teams }: { teams: Team[] }) {
                   title={column.sortKey === "name" ? team.name : undefined}
                 >
                   {column.value(team) ?? "-"}
-                  {column.sortKey === "name" && view === "committee" && team.committeeSource?.fromConference &&
-                    <sup className="absolute right-1 top-1/2 text-xs text-muted-foreground -translate-y-1/2"
-                      title="KenPom, BPI, SOR and KPI are from an undated conference tab">†</sup>}
                 </TableCell>
               ))}
             </TableRow>
